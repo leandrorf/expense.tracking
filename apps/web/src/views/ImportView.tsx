@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import UploadFile from '@mui/icons-material/UploadFile';
 import Box from '@mui/material/Box';
+import { alpha } from '@mui/material/styles';
 import Button from '@mui/material/Button';
 import Checkbox from '@mui/material/Checkbox';
 import Paper from '@mui/material/Paper';
@@ -522,7 +523,7 @@ export function ImportView({ onShowTransactions }: { onShowTransactions: () => v
                     sx={{
                       verticalAlign: 'top',
                       opacity: draft.included ? 1 : 0.6,
-                      bgcolor: flagged ? 'rgba(248, 113, 113, 0.12)' : undefined,
+                      bgcolor: flagged ? (theme) => alpha(theme.palette.error.main, 0.12) : undefined,
                     }}
                   >
                     <TableCell padding="checkbox">
@@ -542,7 +543,7 @@ export function ImportView({ onShowTransactions }: { onShowTransactions: () => v
                         <Box
                           component="label"
                           data-cy="import-row-recurrence-label"
-                          sx={{ display: 'flex', alignItems: 'center', gap: 0.5, fontSize: '0.75rem', color: '#a78bfa', mt: 0.5, cursor: 'pointer' }}
+                          sx={{ display: 'flex', alignItems: 'center', gap: 0.5, fontSize: '0.75rem', color: 'secondary.main', mt: 0.5, cursor: 'pointer' }}
                         >
                           <Checkbox
                             size="small"

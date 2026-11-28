@@ -261,7 +261,7 @@ function Sub({ children, dataCy, recurring, title }: { children: ReactNode; data
       sx={{
         display: 'block',
         fontSize: '0.75rem',
-        color: recurring ? '#a78bfa' : 'text.secondary',
+        color: recurring ? 'secondary.main' : 'text.secondary',
         fontStyle: recurring ? 'italic' : undefined,
       }}
     >
