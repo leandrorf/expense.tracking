@@ -161,14 +161,17 @@ export interface UserInfo {
   scope: string | null;
 }
 
-/** Chama o endpoint protegido /connect/userinfo, renovando o token se necessario. */
+/**
+ * Chama o userinfo do provedor (OIDC, /oauth/userinfo), renovando o token se necessario. IDP-11: o
+ * lrf.auth.api devolve so dados da pessoa (sub); o client_id e os escopos vem do proprio token guardado.
+ */
 export async function getUserInfo(): Promise<UserInfo> {
   const request = async (): Promise<Response> => {
     const tokens = getTokens();
     if (!tokens) {
       throw new Error('Nao autenticado.');
     }
-    return fetch(`${authConfig.authority}/connect/userinfo`, {
+    return fetch(`${authConfig.authority}/oauth/userinfo`, {
       headers: { Authorization: `Bearer ${tokens.accessToken}` },
     });
   };
@@ -182,7 +185,12 @@ export async function getUserInfo(): Promise<UserInfo> {
     throw new Error('Falha ao obter userinfo.');
   }
 
-  return (await response.json()) as UserInfo;
+  const claims = (await response.json()) as { sub?: string | null };
+  return {
+    sub: claims.sub ?? null,
+    client_id: authConfig.clientId,
+    scope: getTokens()?.scope ?? null,
+  };
 }
 
 export function logout(): void {
