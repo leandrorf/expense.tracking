@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import UploadFile from '@mui/icons-material/UploadFile';
+import { FileButton } from '../ui/FileButton';
 import Box from '@mui/material/Box';
 import { alpha } from '@mui/material/styles';
 import Button from '@mui/material/Button';
@@ -717,28 +717,15 @@ export function ImportView({ onShowTransactions }: { onShowTransactions: () => v
               options={statementMethods.map((m) => ({ value: m.code, label: m.name }))}
             />
           )}
-          <Button
-            variant="outlined"
-            color="inherit"
-            component="label"
-            startIcon={<UploadFile />}
-            sx={{ height: 40, position: 'relative', maxWidth: 280, justifyContent: 'flex-start' }}
-          >
-            <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {file ? file.name : 'Arquivo (OFX ou CSV)'}
-            </Box>
-            {/* Continua um input de arquivo de verdade, transparente sobre o botão: os testes usam `selectFile`. */}
-            <Box
-              component="input"
-              key={fileInputKey}
-              data-cy="import-file"
-              type="file"
-              accept={ACCEPTED_IMPORT_EXTENSIONS.join(',')}
-              required
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) => chooseFile(e.target.files?.[0] ?? null)}
-              sx={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer' }}
-            />
-          </Button>
+          <FileButton
+            dataCy="import-file"
+            label={file ? file.name : 'Arquivo (OFX ou CSV)'}
+            accept={ACCEPTED_IMPORT_EXTENSIONS.join(',')}
+            required
+            maxWidth={280}
+            inputKey={fileInputKey}
+            onFile={chooseFile}
+          />
           <Button variant="contained" data-cy="import-submit" type="submit" disabled={!file || !accountId || busy} sx={{ height: 40 }}>
             {busy ? 'Lendo…' : 'Ver prévia'}
           </Button>
