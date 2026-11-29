@@ -28,7 +28,7 @@
     "axe-core": "4.14.1",
     "cypress": "13.17.0",
     "cypress-axe": "1.7.0",
-    "typescript": "5.6.3",
+    "typescript": "7.0.2",
     "vite": "5.4.11"
   }
 }
