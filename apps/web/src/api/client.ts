@@ -60,8 +60,10 @@ function problemOf(response: Response, data: unknown): ApiError {
 }
 
 async function authorizedFetch(path: string, options: RequestInit = {}): Promise<Response> {
+  let usedAccessToken: string | undefined;
   const send = async (): Promise<Response> => {
     const tokens = getTokens();
+    usedAccessToken = tokens?.accessToken;
     const headers = new Headers(options.headers);
     if (tokens) {
       headers.set('Authorization', `Bearer ${tokens.accessToken}`);
@@ -74,7 +76,8 @@ async function authorizedFetch(path: string, options: RequestInit = {}): Promise
   };
 
   let response = await send();
-  if (response.status === 401 && (await refresh())) {
+  // refresh() divide uma renovacao so entre as chamadas que tomam 401 juntas (rotacao com deteccao de reuso).
+  if (response.status === 401 && (await refresh(usedAccessToken))) {
     response = await send();
   }
 

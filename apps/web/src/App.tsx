@@ -203,7 +203,7 @@ export function App() {
             <Box component="span" data-cy="session-active" title={user?.sub ?? ''} sx={{ display: { xs: 'none', sm: 'inline' } }}>
               {user?.scope?.includes('expenses.write') ? '✎ ' : ''}sessão ativa
             </Box>
-            <Button data-cy="logout" variant="outlined" color="inherit" onClick={() => logout()}>
+            <Button data-cy="logout" variant="outlined" color="inherit" onClick={() => void logout()}>
               Sair
             </Button>
           </Stack>
