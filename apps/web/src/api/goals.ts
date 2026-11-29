@@ -23,7 +23,7 @@ export interface MonthlyGoal {
   terms: MonthlyGoalTerm[];
 }
 
-export interface SetMonthlyGoalInput {
+interface SetMonthlyGoalInput {
   kind: MonthlyGoalKind;
   amount?: number | null;
   percent?: number | null;
@@ -79,7 +79,7 @@ export interface MonthlyGoalHistoryMonth {
   business: MonthlyGoalHistoryScope;
 }
 
-export interface SavingsContribution {
+interface SavingsContribution {
   id: string;
   /** `yyyy-MM-dd`. */
   date: string;
@@ -111,7 +111,7 @@ export interface SavingsObjective {
   situation: SavingsObjectiveSituation;
 }
 
-export interface SavingsObjectiveInput {
+interface SavingsObjectiveInput {
   name: string;
   target: number;
   deadline: string | null;

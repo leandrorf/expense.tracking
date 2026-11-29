@@ -30,7 +30,7 @@ export interface ImportLine {
   duplicateOf?: string | null;
 }
 
-export interface ImportSummary {
+interface ImportSummary {
   total: number;
   new: number;
   duplicate: number;
@@ -94,7 +94,7 @@ export interface CsvMappingToSave {
   headers: string[];
 }
 
-export interface ImportUpload {
+interface ImportUpload {
   file: File;
   accountId: string;
   creditCardId?: string;
@@ -102,7 +102,7 @@ export interface ImportUpload {
   mapping?: CsvColumnMapping;
 }
 
-export interface ImportLineDecision {
+interface ImportLineDecision {
   id: string;
   included: boolean;
   category: string | null;

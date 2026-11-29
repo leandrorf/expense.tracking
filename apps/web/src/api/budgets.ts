@@ -2,7 +2,7 @@ import { apiFetch } from './client';
 
 export type BudgetScope = 'Personal' | 'Business';
 
-export interface BudgetLimit {
+interface BudgetLimit {
   /** Mês (`yyyy-MM`) a partir do qual o valor vale. */
   fromMonth: string;
   amount: number;
@@ -23,7 +23,7 @@ export interface Budget {
   warningThreshold: number;
 }
 
-export interface CreateBudgetInput {
+interface CreateBudgetInput {
   category: string;
   scope: BudgetScope;
   amount: number;
@@ -35,7 +35,7 @@ export interface CreateBudgetInput {
 /** Situação no mês: abaixo do limiar de atenção (padrão 80%), do limiar a 100%, acima de 100%. */
 export type BudgetHealth = 'OnTrack' | 'Warning' | 'Exceeded';
 
-export interface BudgetStatus {
+interface BudgetStatus {
   budgetId: string;
   category: string;
   scope: BudgetScope;
@@ -50,7 +50,7 @@ export interface BudgetStatus {
 }
 
 /** Gastos do mês que não caem em nenhum orçamento vigente, num escopo e moeda. */
-export interface UnbudgetedSpending {
+interface UnbudgetedSpending {
   scope: BudgetScope;
   currency: string;
   total: number;

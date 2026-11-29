@@ -16,7 +16,7 @@ export interface ReportSummary {
   byPaymentMethod: TotalByKey[];
 }
 
-export interface SummaryFilters {
+interface SummaryFilters {
   accountId?: string;
   from?: string;
   to?: string;
@@ -36,7 +36,7 @@ export const reportsApi = {
 /** INV-4/INV-6: situação calculada da fatura (nunca guardada). */
 export type InvoiceStatus = 'Open' | 'Closed' | 'Paid' | 'PartiallyPaid' | 'Overdue';
 
-export interface InvoiceItem {
+interface InvoiceItem {
   transactionId: string;
   description: string | null;
   category: string;
@@ -46,7 +46,7 @@ export interface InvoiceItem {
   installments: number;
 }
 
-export interface InvoicePayment {
+interface InvoicePayment {
   paymentId: string;
   accountId: string;
   amount: number;
@@ -70,7 +70,7 @@ export interface Invoice {
 }
 
 /** RCN-2 (ADR-0011): conferência guardada: total do banco, total do app na hora e a diferença aceita. */
-export interface InvoiceReconciliation {
+interface InvoiceReconciliation {
   bankTotal: number;
   appTotal: number;
   difference: number;
@@ -102,7 +102,7 @@ export interface ReconciliationEntry {
   charge?: boolean;
 }
 
-export interface ReconciliationDetail {
+interface ReconciliationDetail {
   batchId: string;
   /** Total do banco pelo arquivo: o declarado no OFX ou a soma das linhas. */
   fileTotal: number;
@@ -188,7 +188,7 @@ export interface MonthFlow {
   estimatedRecurring: number;
 }
 
-export interface ForecastMonth {
+interface ForecastMonth {
   /** `yyyy-MM`. */
   month: string;
   personal: MonthFlow;

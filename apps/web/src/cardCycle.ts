@@ -6,7 +6,7 @@ import type { CardCycle } from './api/types';
  * em `yyyy-MM-dd`, sem passar por fuso.
  */
 
-export interface Term {
+interface Term {
   from: string | null;
   closingDay: number;
   dueDay: number;

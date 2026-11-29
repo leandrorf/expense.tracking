@@ -18,13 +18,13 @@ export interface RecurrenceAdjustment {
 }
 
 /** RJT-2: valor a partir de um período. */
-export interface RecurrenceAmount {
+interface RecurrenceAmount {
   fromPeriod: string;
   amount: number;
 }
 
 /** RJT-4 (ADR-0010, decisão 5): reajuste do aniversário ainda não confirmado, com a sugestão quando há. */
-export interface PendingAdjustment {
+interface PendingAdjustment {
   year: number;
   period: string;
   currentAmount: number;
@@ -91,7 +91,7 @@ export interface DueOccurrence {
 }
 
 /** Lançar com o valor e a data reais (sem eles, valem os da regra e a data agendada). */
-export interface LaunchInput {
+interface LaunchInput {
   amount?: number;
   occurredOn?: string;
   notes?: string;

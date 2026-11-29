@@ -1,7 +1,7 @@
 import { apiFetch } from './client';
 import type { Transaction } from './types';
 
-export interface CreateTransactionInput {
+interface CreateTransactionInput {
   accountId: string;
   type: 'Expense' | 'Income';
   paymentMethod: string;
@@ -16,7 +16,7 @@ export interface CreateTransactionInput {
   installments?: number;
 }
 
-export interface TransactionFilters {
+interface TransactionFilters {
   accountId?: string;
   category?: string;
   from?: string;
@@ -24,7 +24,7 @@ export interface TransactionFilters {
 }
 
 /** INV-6: pagamento de fatura; nunca vira lançamento. */
-export interface RegisterCardPaymentInput {
+interface RegisterCardPaymentInput {
   creditCardId: string;
   /** Mês de vencimento da fatura paga, `yyyy-MM`. */
   invoiceDueMonth: string;
@@ -33,7 +33,7 @@ export interface RegisterCardPaymentInput {
   paidOn: string;
 }
 
-export interface CardPayment extends RegisterCardPaymentInput {
+interface CardPayment extends RegisterCardPaymentInput {
   id: string;
   currency: string;
   createdAtUtc: string;
@@ -77,7 +77,7 @@ export const transactionsApi = {
 };
 
 /** LNC-7: o que aconteceu com cada lançamento do lote. */
-export interface RecategorizeResult {
+interface RecategorizeResult {
   updated: Transaction[];
   /** Já estavam na categoria escolhida. */
   unchanged: Transaction[];
