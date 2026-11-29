@@ -9,6 +9,7 @@ import Tabs from '@mui/material/Tabs';
 import Toolbar from '@mui/material/Toolbar';
 import Typography from '@mui/material/Typography';
 import { Notice } from './ui';
+import { ThemeToggle } from './ui/ThemeToggle';
 import {
   beginLogin,
   completeLogin,
@@ -197,6 +198,7 @@ export function App() {
             spacing={1.5}
             sx={{ alignItems: 'center', ml: 'auto', order: { xs: 1, md: 2 }, fontSize: '0.8rem', color: 'text.secondary', whiteSpace: 'nowrap' }}
           >
+            <ThemeToggle />
             <RemindersBell refreshKey={tab} onOpen={openReminder} />
             <Box component="span" data-cy="session-active" title={user?.sub ?? ''} sx={{ display: { xs: 'none', sm: 'inline' } }}>
               {user?.scope?.includes('expenses.write') ? '✎ ' : ''}sessão ativa

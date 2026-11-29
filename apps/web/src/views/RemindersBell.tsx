@@ -181,7 +181,8 @@ export function RemindersBell({ refreshKey, onOpen }: Props) {
         sx={{ border: 1, borderColor: 'divider', borderRadius: 2 }}
       >
         <Badge
-          badgeContent={items.length}
+          // Sem avisos, nenhum número no HTML: o "0" escondido destoaria do nome "Avisos: nenhum" (axe, MUI-13).
+          badgeContent={items.length > 0 ? items.length : undefined}
           color={hasOverdue ? 'error' : 'info'}
           max={99}
           slotProps={{ badge: (items.length > 0 ? { 'data-cy': 'reminders-count' } : {}) as object }}

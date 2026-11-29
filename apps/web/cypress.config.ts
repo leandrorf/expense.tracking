@@ -32,7 +32,14 @@ export default defineConfig({
     responseTimeout: 15_000,
     video: false,
     setupNodeEvents(on) {
-      on('task', { unzip });
+      on('task', {
+        unzip,
+        // MUI-13: as violacoes de acessibilidade saem no terminal, para o CI mostrar o que falhou.
+        log(message: string) {
+          console.log(message);
+          return null;
+        },
+      });
     },
     retries: { runMode: 1, openMode: 0 },
     env: {

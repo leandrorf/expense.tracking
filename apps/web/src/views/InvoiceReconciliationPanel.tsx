@@ -1,5 +1,4 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import UploadFile from '@mui/icons-material/UploadFile';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Paper from '@mui/material/Paper';
@@ -19,6 +18,7 @@ import {
 } from '../api/reports';
 import { transactionsApi } from '../api/transactions';
 import type { CreditCard } from '../api/types';
+import { FileButton } from '../ui/FileButton';
 import { Field, Notice, RowForm, Stat, StatRow, TableBox, TextAction } from '../ui';
 
 /** A projeção do reporting recebe os lançamentos novos alguns segundos depois. */
@@ -223,19 +223,13 @@ export function InvoiceReconciliationPanel({ card, dueMonth, currency, onChanged
         <Button variant="contained" type="submit" data-cy="reconciliation-mark" disabled={busy || !view} sx={{ height: 40 }}>
           Marcar como conferida
         </Button>
-        <Button variant="outlined" color="inherit" component="label" disabled={busy} startIcon={<UploadFile />} sx={{ height: 40, position: 'relative' }}>
-          Arquivo da fatura (OFX)
-          {/* Continua um input de arquivo de verdade, transparente sobre o botão: os testes usam `selectFile`. */}
-          <Box
-            component="input"
-            sx={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer' }}
-            data-cy="reconciliation-file"
-            type="file"
-            accept=".ofx"
-            disabled={busy}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleFile(e.target.files?.[0])}
-          />
-        </Button>
+        <FileButton
+          dataCy="reconciliation-file"
+          label="Arquivo da fatura (OFX)"
+          accept=".ofx"
+          disabled={busy}
+          onFile={(file) => handleFile(file ?? undefined)}
+        />
         <Typography variant="body2" color="text.secondary" data-cy="reconciliation-difference" sx={{ alignSelf: 'center', flexBasis: '100%' }}>
           App: {view ? money(view.appTotal) : '…'}
           {typedDifference !== null && ` · diferença ${money(typedDifference)}`}
