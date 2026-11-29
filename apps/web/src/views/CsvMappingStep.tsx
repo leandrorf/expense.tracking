@@ -28,7 +28,7 @@ const sameHeaders = (a: string[], b: string[] | null) =>
   !!b && a.length > 0 && a.length === b.length && a.every((h, i) => h.trim().toLowerCase() === b[i].trim().toLowerCase());
 
 /** IMP-11: o mapeamento salvo de um arquivo com o mesmo cabeçalho já vem escolhido. */
-export function matchingSaved(saved: SavedCsvMapping[], proposal: CsvMappingProposal): SavedCsvMapping | undefined {
+function matchingSaved(saved: SavedCsvMapping[], proposal: CsvMappingProposal): SavedCsvMapping | undefined {
   return saved.find((s) => sameHeaders(s.headers, proposal.headers));
 }
 
@@ -47,7 +47,7 @@ function fallbackMapping(proposal: CsvMappingProposal, isCard: boolean): CsvColu
 }
 
 /** O que falta ou conflita no mapeamento; vazio quando dá para ver a prévia. */
-export function mappingProblems(mapping: CsvColumnMapping, mode: AmountMode, columnCount: number): string[] {
+function mappingProblems(mapping: CsvColumnMapping, mode: AmountMode, columnCount: number): string[] {
   const used =
     mode === 'single'
       ? [mapping.dateColumn, mapping.descriptionColumn, mapping.amountColumn]

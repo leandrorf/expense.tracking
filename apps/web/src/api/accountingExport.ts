@@ -1,7 +1,7 @@
 import { apiDownload, apiFetch } from './client';
 
 /** CTB-4: totais de uma moeda, iguais à linha "Total" do resumo.csv. */
-export interface AccountingTotals {
+interface AccountingTotals {
   currency: string;
   income: number;
   expense: number;
@@ -22,7 +22,7 @@ export interface AccountingExportPreview {
 }
 
 /** CTB-6: o que foi exportado da última vez; `changed` = o ZIP de agora sairia diferente. */
-export interface AccountingLastExport {
+interface AccountingLastExport {
   exportedAtUtc: string;
   lines: number;
   payments: number;

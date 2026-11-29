@@ -2,14 +2,14 @@ import { createCodeChallengeS256, createCodeVerifier, createState } from './pkce
 
 // Cliente OAuth2 (Authorization Code + PKCE) implementado sem bibliotecas de terceiros.
 
-export interface AuthConfig {
+interface AuthConfig {
   authority: string;
   clientId: string;
   redirectUri: string;
   scope: string;
 }
 
-export const authConfig: AuthConfig = {
+const authConfig: AuthConfig = {
   authority: import.meta.env.VITE_IDENTITY_AUTHORITY ?? 'http://localhost:5080',
   clientId: import.meta.env.VITE_CLIENT_ID ?? 'expense-tracking-spa',
   redirectUri: import.meta.env.VITE_REDIRECT_URI ?? 'http://localhost:5173/callback',
@@ -47,7 +47,7 @@ export function isAuthenticated(): boolean {
   return getTokens() !== null;
 }
 
-export function clearTokens(): void {
+function clearTokens(): void {
   sessionStorage.removeItem(TOKENS_KEY);
 }
 

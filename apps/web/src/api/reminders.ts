@@ -1,6 +1,6 @@
 import { apiFetch } from './client';
 
-export type ReminderKind =
+type ReminderKind =
   | 'InvoiceDue'
   | 'InvoiceOverdue'
   | 'RecurrenceDue'
@@ -9,7 +9,7 @@ export type ReminderKind =
   | 'RecurrenceAdjustment'
   | 'MonthlyGoal'
   | 'SavingsObjective';
-export type ReminderUrgency = 'Overdue' | 'Today' | 'Soon';
+type ReminderUrgency = 'Overdue' | 'Today' | 'Soon';
 
 /** NTF-2 (ADR-0009): um aviso, calculado na hora pelo reporting. */
 export interface Reminder {
@@ -68,7 +68,7 @@ export interface ReminderEmail {
 }
 
 /** O que `GET /reminder-settings` devolve: os tipos e o e-mail. */
-export interface ReminderSettingsView extends ReminderSettings {
+interface ReminderSettingsView extends ReminderSettings {
   email: ReminderEmail;
 }
 

@@ -1,14 +1,14 @@
 import { apiFetch } from './client';
 import type { Account, CreditCard, PaymentMethod } from './types';
 
-export interface CreateAccountInput {
+interface CreateAccountInput {
   name: string;
   scope: 'Personal' | 'Business';
   taxId?: string;
   currency?: string;
 }
 
-export interface CreateCreditCardInput {
+interface CreateCreditCardInput {
   accountId: string;
   label: string;
   brand?: string;
