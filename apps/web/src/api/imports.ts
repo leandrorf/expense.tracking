@@ -1,7 +1,8 @@
 import { apiFetch } from './client';
 
 /** IMP-4/IMP-5: lote de importação (prévia guardada no servidor até confirmar). */
-export type ImportLineStatus = 'New' | 'Duplicate' | 'Invalid' | 'ExcludedByDefault' | 'Imported';
+/** TRF-7: `TransferRegistered` = o outro lado de uma transferência já registrada (fora por padrão). */
+export type ImportLineStatus = 'New' | 'Duplicate' | 'Invalid' | 'ExcludedByDefault' | 'Imported' | 'TransferRegistered';
 
 export interface ImportLine {
   id: string;
@@ -28,6 +29,14 @@ export interface ImportLine {
   recurrenceDescription?: string | null;
   /** RCN-3/RCN-5: na linha duplicada, o lançamento que ela repete (inclusive a compra da parcela). */
   duplicateOf?: string | null;
+  /** TRF-7: linha sugerida (ou marcada) como transferência entre contas próprias; não vira lançamento. */
+  transfer?: boolean;
+  /** TRF-7: a outra conta da transferência. */
+  transferAccountId?: string | null;
+  /** TRF-7: a transferência criada pela linha. */
+  transferId?: string | null;
+  /** TRF-7: na linha "já registrada (transferência)", a transferência de que ela é o outro lado. */
+  matchedTransferId?: string | null;
 }
 
 interface ImportSummary {
@@ -38,6 +47,8 @@ interface ImportSummary {
   excludedByDefault: number;
   included: number;
   imported: number;
+  /** TRF-7: linhas que são o outro lado de uma transferência já registrada. */
+  transferRegistered?: number;
 }
 
 export interface ImportBatch {
@@ -112,6 +123,9 @@ interface ImportLineDecision {
   invoiceDueMonth?: string | null;
   /** REC-9: `false` troca a sugestão de recorrência por lançamento comum. */
   recurrence?: boolean;
+  /** TRF-7: troca a linha entre transferência e lançamento comum; `transferAccountId` é a outra conta. */
+  transfer?: boolean;
+  transferAccountId?: string | null;
 }
 
 /** Mesmo limite do servidor e do gateway: recusar antes de enviar poupa o upload inteiro. */
