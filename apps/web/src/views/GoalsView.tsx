@@ -42,6 +42,7 @@ import {
   TextAction,
   type StatusTone,
 } from '../ui';
+import { currentMonth, shiftMonth, todayIso } from '../appDate';
 
 const SCOPES: { scope: GoalScope; label: string; short: string }[] = [
   { scope: 'personal', label: 'Pessoal (PF)', short: 'PF' },
@@ -71,22 +72,7 @@ const OBJECTIVE_SITUATION: Record<SavingsObjectiveSituation, { label: string; ic
 
 const money = (value: number) => value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
-/** Mês corrente no fuso do navegador (`yyyy-MM`, o mesmo do `<input type="month">`). */
-function currentMonth(): string {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-}
-
-function today(): string {
-  const now = new Date();
-  return `${currentMonth()}-${String(now.getDate()).padStart(2, '0')}`;
-}
-
-function shiftMonth(month: string, delta: number): string {
-  const [year, m] = month.split('-').map(Number);
-  const date = new Date(year, m - 1 + delta, 1);
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-}
+const today = todayIso;
 
 /** `2026-12` → `12/2026`. */
 function monthLabel(month: string): string {

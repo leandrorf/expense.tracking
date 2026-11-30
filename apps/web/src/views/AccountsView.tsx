@@ -11,6 +11,7 @@ import { accountsApi } from '../api/accounts';
 import { ApiError } from '../api/client';
 import type { Account } from '../api/types';
 import { DateField, Field, Notice, RowForm, ScopeSelect, TableBox, TextAction } from '../ui';
+import { todayIso } from '../appDate';
 
 export function AccountsView() {
   const [accounts, setAccounts] = useState<Account[]>([]);
@@ -225,12 +226,8 @@ export function AccountsView() {
   );
 }
 
-/** Hoje no fuso do navegador, `yyyy-MM-dd`. */
-function today(): string {
-  const d = new Date();
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-}
+/** Hoje no fuso do app, `yyyy-MM-dd`. */
+const today = todayIso;
 
 /** `2026-11-10` → `10/11/2026`. */
 function dateLabel(iso: string): string {

@@ -14,11 +14,8 @@ interface Term {
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
-/** Hoje (data local), `yyyy-MM-dd`. */
-export function todayIso(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-}
+/** Hoje no fuso do app, `yyyy-MM-dd`. */
+export { todayIso } from './appDate';
 
 /** `2027-03` + n meses. */
 export function addMonths(month: string, n: number): string {

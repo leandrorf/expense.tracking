@@ -9,6 +9,7 @@ import { ApiError } from '../api/client';
 import { goalsApi, type MonthlyGoalScopeStatus, type MonthlyGoalSituation, type MonthlyGoalStatus } from '../api/goals';
 import { reportsApi, type ReportSummary, type TotalByKey } from '../api/reports';
 import { DateField, Notice, Stat, StatRow, StatusChip, type StatusTone } from '../ui';
+import { currentMonth } from '../appDate';
 
 const SCOPE_LABEL: Record<string, string> = {
   Personal: 'Pessoal (PF)',
@@ -36,8 +37,7 @@ export function SummaryView({ onOpenGoals }: { onOpenGoals?: () => void }) {
     setLoading(true);
     setError(null);
     try {
-      const now = new Date();
-      const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      const month = currentMonth();
       const [loaded, status] = await Promise.all([
         reportsApi.summary({ from: from || undefined, to: to || undefined }),
         goalsApi.status(month).catch(() => null),
