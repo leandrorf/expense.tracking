@@ -15,7 +15,9 @@ import TableCell from '@mui/material/TableCell';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
+import { accountsApi } from '../api/accounts';
 import { ApiError } from '../api/client';
+import type { Account } from '../api/types';
 import {
   goalsApi,
   type GoalScope,
@@ -545,6 +547,15 @@ function Objectives({ onGoalChanged }: { onGoalChanged: () => void }) {
   const [creating, setCreating] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [goalNotice, setGoalNotice] = useState<string | null>(null);
+  // TRF-11: contas que podem medir um objetivo (ativas, com saldo informado); sem elas, a opcao some.
+  const [accounts, setAccounts] = useState<Account[]>([]);
+
+  useEffect(() => {
+    accountsApi
+      .list()
+      .then((list) => setAccounts(list.filter((a) => a.isActive && a.openingBalance !== null)))
+      .catch(() => setAccounts([]));
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -696,7 +707,13 @@ function Objectives({ onGoalChanged }: { onGoalChanged: () => void }) {
       ) : (
         <Box component="ul" sx={{ listStyle: 'none', p: 0, m: 0, display: 'grid', gap: 1.5, gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' } }}>
           {objectives.map((o) => (
-            <ObjectiveItem key={o.id} objective={o} onChanged={replace} />
+            <ObjectiveItem
+              key={o.id}
+              objective={o}
+              onChanged={replace}
+              accounts={accounts.filter((a) => a.scope === (o.scope === 'business' ? 'Business' : 'Personal'))}
+              allAccounts={accounts}
+            />
           ))}
         </Box>
       )}
@@ -704,8 +721,21 @@ function Objectives({ onGoalChanged }: { onGoalChanged: () => void }) {
   );
 }
 
-function ObjectiveItem({ objective: o, onChanged }: { objective: SavingsObjective; onChanged: (o: SavingsObjective) => void }) {
-  const [panel, setPanel] = useState<'none' | 'contribute' | 'edit'>('none');
+function ObjectiveItem({
+  objective: o,
+  onChanged,
+  accounts,
+  allAccounts,
+}: {
+  objective: SavingsObjective;
+  onChanged: (o: SavingsObjective) => void;
+  /** TRF-11: contas do escopo do objetivo que podem medi-lo. */
+  accounts: Account[];
+  allAccounts: Account[];
+}) {
+  const [panel, setPanel] = useState<'none' | 'contribute' | 'edit' | 'account'>('none');
+  const [accountId, setAccountId] = useState('');
+  const linkedAccount = o.accountId ? allAccounts.find((a) => a.id === o.accountId) : undefined;
   const [direction, setDirection] = useState<'save' | 'withdraw'>('save');
   const [amount, setAmount] = useState('');
   const [date, setDate] = useState(today());
@@ -789,7 +819,7 @@ function ObjectiveItem({ objective: o, onChanged }: { objective: SavingsObjectiv
         sx={{ height: 8, borderRadius: 4, mb: 1.5 }}
       />
       <FigureList>
-        <Figure label="Guardado" dataCy="objective-saved">
+        <Figure label={o.accountId ? `Guardado (saldo hoje de ${linkedAccount?.name ?? 'uma conta'})` : 'Guardado'} dataCy="objective-saved">
           {money(o.saved)} de {money(o.target)}
         </Figure>
         <Figure label="Falta" dataCy="objective-missing">
@@ -824,14 +854,41 @@ function ObjectiveItem({ objective: o, onChanged }: { objective: SavingsObjectiv
           </Button>
         ) : (
           <>
-            <Button
-              variant="outlined"
-              color="inherit"
-              data-cy="contribution-open"
-              onClick={() => setPanel(panel === 'contribute' ? 'none' : 'contribute')}
-            >
-              registrar aporte
-            </Button>
+            {!o.accountId && (
+              <Button
+                variant="outlined"
+                color="inherit"
+                data-cy="contribution-open"
+                onClick={() => setPanel(panel === 'contribute' ? 'none' : 'contribute')}
+              >
+                registrar aporte
+              </Button>
+            )}
+            {o.accountId ? (
+              <Button
+                variant="outlined"
+                color="inherit"
+                data-cy="objective-unlink-account"
+                disabled={busy}
+                onClick={() => void run(() => goalsApi.unlinkAccount(o.id))}
+              >
+                voltar para os aportes
+              </Button>
+            ) : (
+              accounts.length > 0 && (
+                <Button
+                  variant="outlined"
+                  color="inherit"
+                  data-cy="objective-account-open"
+                  onClick={() => {
+                    setAccountId(accounts[0].id);
+                    setPanel(panel === 'account' ? 'none' : 'account');
+                  }}
+                >
+                  medir pelo saldo de uma conta
+                </Button>
+              )
+            )}
             <Button variant="outlined" color="inherit" data-cy="objective-edit-open" onClick={openEdit}>
               editar
             </Button>
@@ -884,6 +941,39 @@ function ObjectiveItem({ objective: o, onChanged }: { objective: SavingsObjectiv
         </InlineForm>
       )}
 
+      {panel === 'account' && (
+        <InlineForm
+          onSubmit={(e) => {
+            e.preventDefault();
+            void run(() => goalsApi.linkAccount(o.id, accountId), () => setPanel('none'));
+          }}
+          dataCy="objective-account-form"
+          label={`Medir ${o.name} pelo saldo de uma conta`}
+        >
+          <SelectField
+            dataCy="objective-account"
+            label="Conta"
+            value={accountId}
+            onChange={setAccountId}
+            options={accounts.map((a) => ({ value: a.id, label: a.name }))}
+          />
+          <Button data-cy="objective-account-save" variant="contained" type="submit" disabled={busy} sx={{ height: 40 }}>
+            Medir por este saldo
+          </Button>
+          <Typography variant="caption" color="text.secondary" sx={{ alignSelf: 'center', maxWidth: 320 }}>
+            O guardado passa a ser o saldo hoje da conta, e o ritmo, quanto ele cresceu. Os aportes ficam guardados e voltam
+            se você desligar a conta.
+          </Typography>
+        </InlineForm>
+      )}
+
+      {o.accountBalanceUnavailable && (
+        <Notice severity="warning" dataCy="objective-account-unavailable" sx={{ mb: 1 }}>
+          A conta deste objetivo não tem mais saldo informado (ou foi removida): o guardado aparece zerado. Informe o saldo
+          na aba Contas ou volte para os aportes.
+        </Notice>
+      )}
+
       {panel === 'edit' && (
         <InlineForm onSubmit={edit} dataCy="objective-edit-form" label={`Editar ${o.name}`}>
           <Field dataCy="objective-edit-name" label="Nome" value={name} onChange={setName} required slotProps={{ htmlInput: { maxLength: 60 } }} />
@@ -925,7 +1015,7 @@ function ObjectiveItem({ objective: o, onChanged }: { objective: SavingsObjectiv
                     {c.note}
                   </Box>
                 )}
-                {!o.archived && (
+                {!o.archived && !o.accountId && (
                   <TextAction
                     type="button"
                     data-cy="contribution-delete"

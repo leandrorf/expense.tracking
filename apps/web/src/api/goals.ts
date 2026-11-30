@@ -115,6 +115,10 @@ export interface SavingsObjective {
   /** Mês (`yyyy-MM`) em que o ritmo atual chega ao alvo. */
   expectedArrival: string | null;
   situation: SavingsObjectiveSituation;
+  /** TRF-11: conta cujo saldo hoje mede o guardado; `null` = pelos aportes. */
+  accountId?: string | null;
+  /** TRF-11: ligado, mas a conta sumiu ou ficou sem saldo informado (guardado = 0). */
+  accountBalanceUnavailable?: boolean;
 }
 
 interface SavingsObjectiveInput {
@@ -155,6 +159,13 @@ export const goalsApi = {
       method: 'POST',
       body: JSON.stringify({ date, amount, note }),
     }),
+
+  /** TRF-11: passa a medir o objetivo pelo saldo da conta (ativa, do mesmo escopo, com saldo informado). */
+  linkAccount: (id: string, accountId: string) =>
+    apiFetch<SavingsObjective>(`/api/goals/objectives/${id}/account`, { method: 'PUT', body: JSON.stringify({ accountId }) }),
+
+  /** TRF-11: volta a medir pelos aportes registrados. */
+  unlinkAccount: (id: string) => apiFetch<SavingsObjective>(`/api/goals/objectives/${id}/account`, { method: 'DELETE' }),
 
   removeContribution: (id: string, contributionId: string) =>
     apiFetch<SavingsObjective>(`/api/goals/objectives/${id}/contributions/${contributionId}`, { method: 'DELETE' }),
