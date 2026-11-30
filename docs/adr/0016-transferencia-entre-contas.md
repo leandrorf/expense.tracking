@@ -31,8 +31,11 @@ errado na aba Contas e no saldo projetado.
 - **O pagamento de fatura já é "dinheiro que sai sem ser gasto".** `CardPayment` (ADR-0005, decisão 6) é
   uma entidade própria no `transactions`, nunca é lançamento, publica `CardInvoicePaid` e
   `CardInvoicePaymentDeleted`, não tem edição e vem também da importação (INV-11).
-- **O saldo da conta tem onde entrar.** `ProjectedBalanceCalculator` (INV-13) parte do saldo informado e
-  soma, por conta, movimentos de caixa e pagamentos de fatura depois da data do saldo.
+- **O saldo da conta tem onde entrar, mas não aparece por conta.** `ProjectedBalanceCalculator` (INV-13)
+  parte do saldo informado e soma, por conta, movimentos de caixa e pagamentos de fatura depois da data do
+  saldo. O resultado só sai somado por escopo (PF, PJ, total) no fim de cada mês da previsão. A aba Contas
+  mostra só o saldo **informado**, com a data dele. Uma transferência entre duas contas do mesmo escopo não
+  muda nenhum desses números: sem um saldo por conta, ela não teria efeito visível.
 - **A meta mensal mede o resultado do escopo:** entradas − saídas fora do cartão − faturas que vencem no
   mês (ADR-0013, decisão 2).
 - **Evento desconhecido é ignorado, e o checkpoint avança.** O `ProjectionProcessor` trata um tipo novo
@@ -75,7 +78,7 @@ errado na aba Contas e no saldo projetado.
 saldo das contas. Entre contas do mesmo escopo, é neutra em todos os números do escopo. Entre PF e PJ, sai
 do resultado do escopo de origem e entra no do destino numa linha própria (opção 2b). Não há edição no
 Must; a edição com versão é Could (opção 3, a depois b). O objetivo pode ser ligado a uma conta, como Could
-(opção 4b).** As regras abaixo valem para as histórias TRF-2 a TRF-11.
+(opção 4b).** As regras abaixo valem para as histórias TRF-2 a TRF-12.
 
 1. **Entidade.** `Transfer` no `expense_transactions`, com:
    - id, dono, conta de origem, conta de destino, valor, moeda, data, descrição (opcional, até 120
@@ -122,15 +125,16 @@ Must; a edição com versão é Could (opção 3, a depois b). O objetivo pode s
 
    | Número | Mesmo escopo | Entre PF e PJ |
    |---|---|---|
-   | Saldo de cada conta (aba Contas, saldo projetado) | sai da origem e entra no destino, na data | igual |
+   | Saldo de cada conta ("saldo hoje" na aba Contas, regra 12) | sai da origem e entra no destino, na data | igual |
+   | Saldo projetado do escopo (previsão) | não muda | sai do escopo de origem, entra no de destino |
    | Resumo por categoria, orçamentos, "sem orçamento", sugestões | não muda | não muda |
    | Resultado do escopo (previsão, meta mensal, histórico da meta) | não muda | sai do de origem, entra no de destino |
    | Linha "Transferências entre PF e PJ" (Resumo e previsão) | não aparece | aparece nos dois escopos |
    | Total PF + PJ (saldo e resultado) | não muda | não muda |
 
-   - **Saldo projetado:** `ProjectedBalanceCalculator` recebe as transferências como movimentos por conta,
-     depois da data do saldo informado, como os pagamentos de fatura. Conta sem saldo informado continua
-     fora.
+   - **Saldo projetado e saldo hoje:** `ProjectedBalanceCalculator` recebe as transferências como
+     movimentos por conta (saída na origem, entrada no destino), depois da data do saldo informado, como os
+     pagamentos de fatura. Conta sem saldo informado continua fora.
    - **Resultado do escopo:** `resultado = entradas − saídas fora do cartão − faturas que vencem no mês
      + transferências recebidas de outro escopo − transferências enviadas a outro escopo`. A previsão traz,
      por escopo e mês, `transfersIn` e `transfersOut` (só entre escopos).
@@ -192,14 +196,30 @@ Must; a edição com versão é Could (opção 3, a depois b). O objetivo pode s
     - A lista mostra as transferências junto dos lançamentos, marcadas como "Transferência", com
       "Conta A → Conta B" e o valor em cor neutra, fora dos totais. Filtrada por uma conta, a transferência
       aparece como saída ou entrada dela. Excluir fica na própria linha.
-    - A aba Contas não muda: o saldo já passa a incluí-las.
+    - A aba Contas ganha o "saldo hoje" de cada conta (regra 12), que inclui as transferências.
     - A previsão e o Resumo mostram a linha "Transferências entre PF e PJ" quando houver.
 11. **Objetivo ligado a uma conta (Could, TRF-11).** Reabre a opção 3b da ADR-0013 sem substituir a
     decisão 6 dela.
     - Um objetivo pode ser ligado a uma conta ativa, do mesmo escopo, com saldo informado.
-    - Ligado, o guardado é o saldo atual da conta, e não aceita aportes.
+    - Ligado, o guardado é o saldo hoje da conta (regra 12), e não aceita aportes.
     - Sem conta, continua pelos aportes.
     - Desligar volta para os aportes registrados.
+12. **Saldo hoje de cada conta (TRF-3 na API, TRF-12 na SPA).** Sem ele, uma transferência no mesmo
+    escopo não muda nada que o usuário veja (achado acima).
+    - **Cálculo,** por conta com saldo informado, com a mesma regra do saldo projetado: saldo informado +
+      entradas − saídas fora do cartão − pagamentos de fatura feitos dela + transferências recebidas −
+      transferências enviadas, de **depois** do dia informado até **hoje** (no fuso do app), inclusive.
+      Fatura a vencer não entra: ainda não saiu da conta. Lançamento ou transferência com data futura
+      também não.
+    - **Rota:** `GET /reports/account-balances` (`expenses.read`): para cada conta do dono, `accountId`,
+      `balance` (nulo sem saldo informado), `asOf` (hoje) e `currency`. O `reporting` lê as contas na hora,
+      como a previsão.
+    - **SPA:** a coluna "Saldo" da aba Contas passa a mostrar o saldo hoje, com o informado embaixo
+      ("informado: R$ 5.000,00 em 30/11"). Conta sem saldo informado continua com "—" e o atalho para
+      informar.
+    - **Exemplo:** com a corrente informada em R$ 5.000 em 30/11 e a poupança em R$ 0, uma transferência de
+      R$ 1.000 em 02/12 deixa, a partir de 02/12, a corrente com R$ 4.000 e a poupança com R$ 1.000 de saldo
+      hoje.
 
 ## Consequências
 
@@ -211,6 +231,8 @@ Must; a edição com versão é Could (opção 3, a depois b). O objetivo pode s
 - **Negativas:**
   - Mais uma entidade, dois eventos e uma projeção nova, no mesmo molde do pagamento de fatura.
   - A previsão, a meta mensal e o Resumo ganham uma linha a mais por escopo.
+  - O `reporting` ganha uma leitura nova (`/reports/account-balances`), e a aba Contas passa a mostrar um
+    saldo calculado, não só o informado.
   - Quem já registrou transferências como pares gasto + receita precisa convertê-los (TRF-8) para os
     números antigos mudarem; até lá, eles continuam como estão.
 - **Neutras / a observar:**

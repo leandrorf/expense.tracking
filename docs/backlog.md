@@ -3507,10 +3507,11 @@ como próximo épico pelo dono do produto (2026-11-30).
   (`CardInvoicePaid`, `CardInvoicePaymentDeleted`), rota `/transactions/card-payments`, sem edição (errou,
   exclui e registra de novo) e com importação a partir do extrato (INV-11, frases como "PAG FATURA").
   A transferência é o mesmo caso com um destino que também é conta.
-- **O saldo da conta já tem onde entrar.** `ProjectedBalanceCalculator` (INV-13) parte do saldo informado
-  (`OpeningBalance`) e soma movimentos de caixa e pagamentos de fatura **por conta** depois da data do saldo.
-  A transferência entra como mais um movimento: saída na origem e entrada no destino. Conta sem saldo
-  informado continua fora do saldo projetado.
+- **O saldo da conta já tem onde entrar, mas não aparece por conta.** `ProjectedBalanceCalculator` (INV-13)
+  parte do saldo informado (`OpeningBalance`) e soma movimentos de caixa e pagamentos de fatura **por conta**
+  depois da data do saldo; a transferência entra como mais um movimento. Mas o resultado só sai somado por
+  escopo, e a aba Contas mostra só o saldo **informado**. Sem um saldo por conta, uma transferência no mesmo
+  escopo não mudaria nenhum número visível: daí a regra 12 da ADR-0016, a TRF-3 (API) e a TRF-12 (SPA).
 - **O resultado do escopo é o que a meta mensal mede.** A meta mensal (MET, ADR-0013) usa o resultado da
   previsão: entradas − saídas fora do cartão − faturas que vencem no mês, por escopo. O que a transferência
   faz nesse número decide se ela distorce a meta (decisão 3).
@@ -3542,7 +3543,7 @@ como próximo épico pelo dono do produto (2026-11-30).
 
    | Número | Mesmo escopo (corrente → poupança PF) | Entre escopos (PJ → PF) |
    |---|---|---|
-   | Saldo de cada conta (aba Contas, saldo projetado) | sai da origem, entra no destino | sai da origem, entra no destino |
+   | Saldo de cada conta ("saldo hoje" na aba Contas) | sai da origem, entra no destino | sai da origem, entra no destino |
    | Resumo por categoria, orçamentos, "sem orçamento", sugestões | não muda | não muda |
    | Resultado do escopo (previsão, meta mensal, histórico da meta) | não muda | **a decidir** |
    | Total PF + PJ | não muda | não muda |
@@ -3580,7 +3581,7 @@ como próximo épico pelo dono do produto (2026-11-30).
    ao lado de Gasto e Receita (conta de origem, conta de destino, valor, data, descrição). A lista mostra as
    transferências junto dos lançamentos, marcadas como "Transferência", com "Conta A → Conta B" e o valor
    em cor neutra; filtrada por uma conta, aparece como saída ou entrada dela. Os totais da lista e do Resumo
-   não as somam. A aba Contas não muda: o saldo já passa a incluí-las.
+   não as somam. A aba Contas passa a mostrar o "saldo hoje" de cada conta, que as inclui (TRF-12).
 9. **Eventos e rotas.** *Recomendação:* `POST /transactions/transfers` (`expenses.write`),
    `GET /transactions/transfers?accountId=&from=&to=` (`expenses.read`) e `DELETE /transactions/transfers/{id}`.
    Eventos v1 no outbox: `TransferRegistered` (id, dono, contas, escopo de cada conta, valor, moeda, data,
@@ -3617,15 +3618,19 @@ como próximo épico pelo dono do produto (2026-11-30).
   - Smoke test com um passo novo (transferência registrada e excluída); o `reset-demo-data` apaga as
     transferências do demo.
   - Estimativa: 5 · **Must** · Dependências: TRF-1, TRF-3
-- 🔵 **TRF-3** Transferência na projeção e no saldo das contas. → `projected_transfers` no `reporting`.
+- 🔵 **TRF-3** Transferência na projeção e no saldo das contas. → `projected_transfers` e `GET /reports/account-balances` no `reporting`.
   - *Dado* a corrente com saldo informado de R$ 5.000 e a poupança com R$ 0, *quando* uma transferência de
-    R$ 1.000 é registrada depois da data dos saldos, *então* o saldo projetado fica R$ 4.000 e R$ 1.000, e o
-    total do escopo continua R$ 5.000; *e* excluída a transferência, os saldos voltam.
+    R$ 1.000 é registrada depois da data dos saldos, *então* o `GET /reports/account-balances` devolve
+    R$ 4.000 e R$ 1.000 de saldo hoje, e o saldo projetado do PF na previsão continua R$ 5.000; *e* excluída
+    a transferência, os saldos voltam.
+  - *Dado* uma conta sem saldo informado, *quando* consulto, *então* ela vem com `balance` nulo; *e* uma
+    fatura a vencer, um lançamento ou uma transferência com data futura não entram no saldo hoje
+    (ADR-0016, regra 12).
   - *Dado* uma transferência, *quando* consulto o Resumo, os orçamentos e o "sem orçamento" do mês, *então*
     nenhum número muda.
   - *Dado* a projeção reconstruída do zero (checkpoint zerado), *quando* ela termina, *então* chega ao
     mesmo estado, sem transferência duplicada.
-  - Estimativa: 3 · **Must** · Dependências: TRF-1
+  - Estimativa: 5 · **Must** · Dependências: TRF-1
 - 🔵 **TRF-4** Transferência entre PF e PJ no resultado do escopo. → previsão, meta mensal e Resumo.
   - *Dado* R$ 8.000 transferidos da conta PJ para a PF em dezembro, *quando* consulto a previsão de dezembro,
     *então* o resultado do PJ cai R$ 8.000, o do PF sobe R$ 8.000, os dois mostram a linha "Transferências
@@ -3681,18 +3686,27 @@ como próximo épico pelo dono do produto (2026-11-30).
     continuam medidos pelos aportes.
   - Estimativa: 3 · **Could** · Dependências: TRF-3
 
+- 🔵 **TRF-12** Saldo hoje de cada conta na aba Contas. → coluna "Saldo" com o saldo calculado.
+  - *Dado* a corrente com saldo informado de R$ 5.000 em 30/11, *quando* abro a aba Contas depois de
+    transferir R$ 1.000 para a poupança, *então* a coluna "Saldo" mostra R$ 4.000,00 na corrente e
+    R$ 1.000,00 na poupança, cada uma com o informado embaixo ("informado: R$ 5.000,00 em 30/11").
+  - *Dado* uma conta sem saldo informado, *quando* abro a aba, *então* ela continua com "—" e o atalho para
+    informar o saldo; *e* informar ou corrigir o saldo atualiza o saldo hoje na hora.
+  - Estimativa: 2 · **Must** · Dependências: TRF-3
+
 **Fora do escopo (Won't, nesta versão):** transferência entre contas de moedas diferentes (conversão de
 moeda); transferência recorrente ou agendada por regra (uma data futura avulsa vale); transferência para
 outro usuário ou para terceiros (é gasto); cartão de crédito como origem ou destino (pagar a fatura continua
 sendo o pagamento de fatura); tarifa embutida na transferência (registra-se um gasto à parte); classificar
 pró-labore e distribuição de lucros na exportação contábil; transferir lançamentos de uma conta para outra.
 
-**Priorização (MoSCoW):** Must = TRF-1 a TRF-6 (21 pts): registrar, ver e excluir transferências, com os
-saldos certos, o Resumo intacto e PF e PJ separados no resultado. Should = TRF-7, TRF-8 e TRF-9 (10 pts):
-importação, migração dos pares antigos e exportação contábil. Could = TRF-10 e TRF-11 (5 pts). Total: 36 pts.
+**Priorização (MoSCoW):** Must = TRF-1 a TRF-6 e TRF-12 (25 pts): registrar, ver e excluir transferências,
+com o saldo de cada conta visível e certo, o Resumo intacto e PF e PJ separados no resultado. Should = TRF-7,
+TRF-8 e TRF-9 (10 pts): importação, migração dos pares antigos e exportação contábil. Could = TRF-10 e
+TRF-11 (5 pts). Total: 40 pts.
 
-**Ordem sugerida:** TRF-1 → TRF-3 → TRF-2 → TRF-4 → TRF-5 → TRF-6 (fecha o Must) → TRF-7 → TRF-8 → TRF-9 →
-TRF-10 → TRF-11. A TRF-3 vem antes da TRF-2 para o `reporting` já saber ler os eventos quando o
+**Ordem sugerida:** TRF-1 → TRF-3 → TRF-2 → TRF-4 → TRF-5 → TRF-12 → TRF-6 (fecha o Must) → TRF-7 → TRF-8 →
+TRF-9 → TRF-10 → TRF-11. A TRF-3 vem antes da TRF-2 para o `reporting` já saber ler os eventos quando o
 `transactions` começar a publicá-los.
 
 **Riscos:**
