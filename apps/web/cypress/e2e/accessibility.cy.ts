@@ -10,7 +10,13 @@ function report(where: string) {
   return (violations: Result[]) => {
     const lines = violations.flatMap((v) => [
       `[a11y] ${where}: ${v.id} (${v.impact}) - ${v.help}`,
-      ...v.nodes.slice(0, 5).map((n) => `    ${n.target.join(' ')}`),
+      // O html e o resumo (no contraste: as cores e a razao medida) dizem qual e o elemento; a classe do
+      // Emotion sozinha nao diz.
+      ...v.nodes.slice(0, 5).flatMap((n) => [
+        `    ${n.target.join(' ')}`,
+        `      ${n.html.slice(0, 300)}`,
+        `      ${(n.failureSummary ?? '').replace(/\s+/g, ' ').slice(0, 300)}`,
+      ]),
     ]);
     cy.task('log', lines.join('\n'));
   };
@@ -25,6 +31,13 @@ describe('Acessibilidade (axe)', () => {
     it(`as abas principais nao tem violacao grave no tema ${mode === 'dark' ? 'escuro' : 'claro'}`, () => {
       cy.visit('/', { onBeforeLoad: (win) => win.localStorage.setItem('expense.colorMode', mode) });
       cy.get('[data-cy=theme-toggle]').should('have.attr', 'data-mode', mode);
+      // Sem transicoes nem animacoes: o axe mede a cor final. Com elas, um botao que acabou de sair do
+      // "desabilitado" (fim do carregamento) ainda esta no meio da troca de cor e o contraste sai errado.
+      cy.document().then((doc) => {
+        const style = doc.createElement('style');
+        style.textContent = '*, *::before, *::after { transition: none !important; animation: none !important; }';
+        doc.head.appendChild(style);
+      });
       cy.injectAxe();
 
       TABS.forEach((tab) => {
