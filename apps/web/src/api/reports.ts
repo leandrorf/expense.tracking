@@ -223,4 +223,19 @@ export interface CashForecast {
 export const forecastApi = {
   /** Do mês atual até `months` meses (1 a 12). */
   get: (months: number) => apiFetch<CashForecast>(`/api/reports/cash-forecast?months=${months}`),
+
+  /** TRF-3/TRF-12 (ADR-0016, regra 12): saldo hoje de cada conta do usuário. */
+  accountBalances: () => apiFetch<AccountBalance[]>('/api/reports/account-balances'),
 };
+
+/**
+ * TRF-12: saldo de uma conta no fim de hoje (no fuso do app): o informado mais lançamentos fora do cartão,
+ * transferências e pagamentos de fatura de depois dele. Nulo quando a conta não tem saldo informado.
+ */
+export interface AccountBalance {
+  accountId: string;
+  balance: number | null;
+  /** Hoje, `yyyy-MM-dd`. */
+  asOf: string;
+  currency: string | null;
+}
