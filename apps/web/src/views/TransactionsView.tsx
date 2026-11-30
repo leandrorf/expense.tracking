@@ -12,12 +12,19 @@ import Typography from '@mui/material/Typography';
 import { accountsApi } from '../api/accounts';
 import { ApiError } from '../api/client';
 import { transactionsApi } from '../api/transactions';
+import { TRANSFER_ERRORS, transfersApi, type Transfer } from '../api/transfers';
 import type { Account, CreditCard, PaymentMethod, Transaction } from '../api/types';
 import { CategoryDatalist, useCategorySuggestions } from './useCategorySuggestions';
 import { DateField, Field, Notice, RowForm, SelectField, TableBox, TextAction } from '../ui';
 import { todayIso } from '../appDate';
 
 const today = todayIso;
+
+/** LNC-2: gasto ou receita; TRF-5 (ADR-0016, regra 10): ou transferência entre duas contas. */
+type EntryType = 'Expense' | 'Income' | 'Transfer';
+
+/** Uma linha da lista: lançamento ou transferência (TRF-5), pela data. */
+type Row = { kind: 'transaction'; date: string; item: Transaction } | { kind: 'transfer'; date: string; item: Transfer };
 
 /** REC-10: `onRepeat` abre a aba Recorrências com o lançamento como modelo ("repetir todo mês"). */
 export function TransactionsView({
@@ -34,14 +41,18 @@ export function TransactionsView({
   const [cards, setCards] = useState<CreditCard[]>([]);
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
+  // TRF-5: transferências entre contas, na mesma lista (nunca são lançamentos).
+  const [transfers, setTransfers] = useState<Transfer[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const [filterAccount, setFilterAccount] = useState('');
 
   const [accountId, setAccountId] = useState('');
-  // LNC-2 (ADR-0007, decisao 7): gasto ou receita; receita nunca e parcelada.
-  const [type, setType] = useState<'Expense' | 'Income'>('Expense');
+  // LNC-2 (ADR-0007, decisao 7): gasto ou receita; receita nunca e parcelada. TRF-5: ou transferencia.
+  const [type, setType] = useState<EntryType>('Expense');
+  // TRF-5: conta de destino da transferencia (a de origem e a `accountId`).
+  const [toAccountId, setToAccountId] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('');
   const [creditCardId, setCreditCardId] = useState('');
   const [description, setDescription] = useState('');
@@ -81,8 +92,10 @@ export function TransactionsView({
   }
 
   async function loadTransactions() {
-    const items = await transactionsApi.list(filterAccount ? { accountId: filterAccount } : {});
+    const filters = filterAccount ? { accountId: filterAccount } : {};
+    const [items, moved] = await Promise.all([transactionsApi.list(filters), transfersApi.list(filters)]);
     setTransactions(items);
+    setTransfers(moved);
     // A selecao so guarda o que continua na lista (filtro trocado, excluido...).
     const visible = new Set(items.map((t) => t.id));
     setSelected((current) => new Set([...current].filter((id) => visible.has(id))));
@@ -123,6 +136,16 @@ export function TransactionsView({
   }, [editId, loading]);
 
   const canSplit = paymentMethod === 'CreditCard' && type === 'Expense';
+  const isTransfer = type === 'Transfer';
+  const origin = accounts.find((a) => a.id === accountId);
+  // TRF-5 (ADR-0016, regra 2): destino ativo, da mesma moeda e diferente da origem.
+  const destinations = accounts.filter((a) => a.isActive && a.id !== accountId && a.currency === origin?.currency);
+
+  useEffect(() => {
+    if (!isTransfer) return;
+    if (!destinations.some((a) => a.id === toAccountId)) setToAccountId(destinations[0]?.id ?? '');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isTransfer, accountId, accounts]);
 
   function resetForm() {
     setEditing(null);
@@ -159,6 +182,10 @@ export function TransactionsView({
   }
 
   async function handleSubmit() {
+    if (isTransfer) {
+      await handleTransfer();
+      return;
+    }
     setSubmitting(true);
     setError(null);
     setConflict(false);
@@ -197,6 +224,38 @@ export function TransactionsView({
       }
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  /** TRF-5: registra a transferencia (a origem e a conta do formulario). */
+  async function handleTransfer() {
+    setSubmitting(true);
+    setError(null);
+    try {
+      await transfersApi.create({
+        fromAccountId: accountId,
+        toAccountId,
+        amount: Number(amount),
+        occurredOn,
+        description: description.trim() || undefined,
+        notes: notes.trim() || undefined,
+      });
+      resetForm();
+      setType('Transfer');
+      await loadTransactions();
+    } catch (err) {
+      setError(transferMessageOf(err));
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleRemoveTransfer(id: string) {
+    try {
+      await transfersApi.remove(id);
+      await loadTransactions();
+    } catch (err) {
+      setError(transferMessageOf(err));
     }
   }
 
@@ -256,6 +315,11 @@ export function TransactionsView({
   }
 
   const accountName = (id: string) => accounts.find((a) => a.id === id)?.name ?? '—';
+  // TRF-5: lancamentos e transferencias juntos, os mais recentes primeiro (a ordem da API vale no mesmo dia).
+  const rows: Row[] = [
+    ...transactions.map((t): Row => ({ kind: 'transaction', date: t.occurredOn, item: t })),
+    ...transfers.map((t): Row => ({ kind: 'transfer', date: t.occurredOn, item: t })),
+  ].sort((a, b) => b.date.localeCompare(a.date));
   // O cartao do lancamento em edicao aparece mesmo se foi desativado depois.
   const accountCards = cards.filter((c) => c.accountId === accountId && (c.isActive || c.id === editing?.creditCardId));
 
@@ -303,7 +367,7 @@ export function TransactionsView({
           <RowForm onSubmit={() => void handleSubmit()} dataCy="tx-form">
             <SelectField
               dataCy="tx-account"
-              label="Conta"
+              label={isTransfer ? 'De' : 'Conta'}
               value={accountId}
               disabled={editing !== null}
               title={editing ? 'A conta de um lançamento não muda: exclua e lance de novo na outra conta.' : undefined}
@@ -314,20 +378,34 @@ export function TransactionsView({
               dataCy="tx-type"
               label="Tipo"
               value={type}
-              onChange={(v) => setType(v as 'Expense' | 'Income')}
+              onChange={(v) => setType(v as EntryType)}
               options={[
                 { value: 'Expense', label: 'Gasto' },
                 { value: 'Income', label: 'Receita' },
+                // Um lancamento em edicao nao vira transferencia (a transferencia e outra coisa).
+                ...(editing ? [] : [{ value: 'Transfer', label: 'Transferência' }]),
               ]}
             />
-            <SelectField
-              dataCy="tx-payment-method"
-              label="Meio"
-              value={paymentMethod}
-              onChange={setPaymentMethod}
-              options={paymentMethods.map((m) => ({ value: m.code, label: m.name }))}
-            />
-            {requiresCard && (
+            {isTransfer && (
+              <SelectField dataCy="tx-to-account" label="Para" value={toAccountId} onChange={setToAccountId} required>
+                <option value="">{destinations.length === 0 ? 'Nenhuma outra conta ativa nesta moeda' : 'Selecione a conta…'}</option>
+                {destinations.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name}
+                  </option>
+                ))}
+              </SelectField>
+            )}
+            {!isTransfer && (
+              <SelectField
+                dataCy="tx-payment-method"
+                label="Meio"
+                value={paymentMethod}
+                onChange={setPaymentMethod}
+                options={paymentMethods.map((m) => ({ value: m.code, label: m.name }))}
+              />
+            )}
+            {!isTransfer && requiresCard && (
               <SelectField dataCy="tx-card" label="Cartão" value={creditCardId} onChange={setCreditCardId} required>
                 <option value="">Selecione o cartão…</option>
                 {accountCards.map((c) => (
@@ -337,15 +415,24 @@ export function TransactionsView({
                 ))}
               </SelectField>
             )}
-            <Field dataCy="tx-description" label="Descrição" value={description} onChange={setDescription} required />
             <Field
-              dataCy="tx-category"
-              label="Categoria"
-              value={category}
-              onChange={setCategory}
-              required
-              slotProps={{ htmlInput: { list: 'tx-category-suggestions', autoComplete: 'off' } }}
+              dataCy="tx-description"
+              label={isTransfer ? 'Descrição (opcional)' : 'Descrição'}
+              value={description}
+              onChange={setDescription}
+              required={!isTransfer}
+              slotProps={isTransfer ? { htmlInput: { maxLength: 120 } } : undefined}
             />
+            {!isTransfer && (
+              <Field
+                dataCy="tx-category"
+                label="Categoria"
+                value={category}
+                onChange={setCategory}
+                required
+                slotProps={{ htmlInput: { list: 'tx-category-suggestions', autoComplete: 'off' } }}
+              />
+            )}
             <CategoryDatalist id="tx-category-suggestions" categories={categories} />
             <Field
               dataCy="tx-amount"
@@ -356,7 +443,7 @@ export function TransactionsView({
               required
               slotProps={{ htmlInput: { step: '0.01' } }}
             />
-            {canSplit && (
+            {!isTransfer && canSplit && (
               <SelectField
                 dataCy="tx-installments"
                 label="Parcelas"
@@ -378,7 +465,7 @@ export function TransactionsView({
               slotProps={{ htmlInput: { maxLength: 500 } }}
             />
             <Button data-cy="tx-submit" variant="contained" type="submit" disabled={submitting} sx={{ height: 40 }}>
-              {submitting ? 'Salvando…' : editing ? 'Salvar alteração' : 'Registrar'}
+              {submitting ? 'Salvando…' : editing ? 'Salvar alteração' : isTransfer ? 'Transferir' : 'Registrar'}
             </Button>
             {editing && (
               <Button data-cy="tx-cancel" variant="outlined" color="inherit" type="button" onClick={cancelEdit} sx={{ height: 40 }}>
@@ -390,6 +477,7 @@ export function TransactionsView({
       )}
 
       <SelectField
+        dataCy="tx-filter-account"
         label="Filtrar por conta"
         value={filterAccount}
         onChange={setFilterAccount}
@@ -436,7 +524,7 @@ export function TransactionsView({
           </RowForm>
         </Paper>
       )}
-      {transactions.length === 0 ? (
+      {rows.length === 0 ? (
         <Typography color="text.secondary">Nenhum lançamento.</Typography>
       ) : (
         <TableBox>
@@ -462,60 +550,118 @@ export function TransactionsView({
               </TableRow>
             </TableHead>
             <TableBody>
-              {transactions.map((t) => (
-                <TableRow key={t.id} data-cy="tx-row" data-type={t.type} selected={selected.has(t.id)} sx={{ verticalAlign: 'top' }}>
-                  <TableCell padding="checkbox">
-                    <Checkbox
-                      size="small"
-                      checked={selected.has(t.id)}
-                      onChange={() => toggleSelected(t.id)}
-                      slotProps={{ input: { 'aria-label': `Selecionar ${t.description}`, 'data-cy': 'tx-select' } as object }}
-                    />
-                  </TableCell>
-                  <TableCell sx={{ whiteSpace: 'nowrap' }}>{t.occurredOn}</TableCell>
-                  <TableCell>
-                    {t.description}
-                    {t.notes && <Sub dataCy="tx-notes-label">{t.notes}</Sub>}
-                    {t.recurrenceId && (
-                      <Sub dataCy="tx-recurring-label" title="Lançado a partir de uma recorrência">
-                        recorrência
-                      </Sub>
-                    )}
-                  </TableCell>
-                  <TableCell>{t.category}</TableCell>
-                  <TableCell>{paymentMethods.find((m) => m.code === t.paymentMethod)?.name ?? t.paymentMethod}</TableCell>
-                  <TableCell>{accountName(t.accountId)}</TableCell>
-                  <TableCell
-                    align="right"
-                    data-cy="tx-value"
-                    // `positive`/`negative` sao lidas pelos testes (transaction-income).
-                    className={t.type === 'Income' ? 'positive' : 'negative'}
-                    sx={{ whiteSpace: 'nowrap', color: t.type === 'Income' ? 'success.main' : 'error.main' }}
-                  >
-                    {t.type === 'Income' ? '+' : '−'}
-                    {t.amount.toLocaleString('pt-BR', { style: 'currency', currency: t.currency })}
-                    {t.installments > 1 && <Sub dataCy="tx-installments-label">em {t.installments}x</Sub>}
-                  </TableCell>
-                  <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
-                    <TextAction data-cy="tx-edit" onClick={() => startEdit(t)}>
-                      editar
-                    </TextAction>
-                    {onRepeat && !t.recurrenceId && t.installments === 1 && (
-                      <TextAction data-cy="tx-repeat" title="Criar uma recorrência a partir deste lançamento" onClick={() => onRepeat(t)}>
-                        repetir
-                      </TextAction>
-                    )}
-                    <TextAction danger onClick={() => void handleRemove(t.id)}>
-                      excluir
-                    </TextAction>
-                  </TableCell>
-                </TableRow>
-              ))}
+              {rows.map((row) =>
+                row.kind === 'transfer' ? (
+                  <TransferRow
+                    key={`transfer-${row.item.id}`}
+                    transfer={row.item}
+                    accountName={accountName}
+                    filterAccount={filterAccount}
+                    onRemove={() => void handleRemoveTransfer(row.item.id)}
+                  />
+                ) : (
+                  renderTransactionRow(row.item)
+                ),
+              )}
             </TableBody>
           </Table>
         </TableBox>
       )}
     </section>
+  );
+
+  function renderTransactionRow(t: Transaction) {
+    return (
+      <TableRow key={t.id} data-cy="tx-row" data-type={t.type} selected={selected.has(t.id)} sx={{ verticalAlign: 'top' }}>
+        <TableCell padding="checkbox">
+          <Checkbox
+            size="small"
+            checked={selected.has(t.id)}
+            onChange={() => toggleSelected(t.id)}
+            slotProps={{ input: { 'aria-label': `Selecionar ${t.description}`, 'data-cy': 'tx-select' } as object }}
+          />
+        </TableCell>
+        <TableCell sx={{ whiteSpace: 'nowrap' }}>{t.occurredOn}</TableCell>
+        <TableCell>
+          {t.description}
+          {t.notes && <Sub dataCy="tx-notes-label">{t.notes}</Sub>}
+          {t.recurrenceId && (
+            <Sub dataCy="tx-recurring-label" title="Lançado a partir de uma recorrência">
+              recorrência
+            </Sub>
+          )}
+        </TableCell>
+        <TableCell>{t.category}</TableCell>
+        <TableCell>{paymentMethods.find((m) => m.code === t.paymentMethod)?.name ?? t.paymentMethod}</TableCell>
+        <TableCell>{accountName(t.accountId)}</TableCell>
+        <TableCell
+          align="right"
+          data-cy="tx-value"
+          // `positive`/`negative` sao lidas pelos testes (transaction-income).
+          className={t.type === 'Income' ? 'positive' : 'negative'}
+          sx={{ whiteSpace: 'nowrap', color: t.type === 'Income' ? 'success.main' : 'error.main' }}
+        >
+          {t.type === 'Income' ? '+' : '−'}
+          {t.amount.toLocaleString('pt-BR', { style: 'currency', currency: t.currency })}
+          {t.installments > 1 && <Sub dataCy="tx-installments-label">em {t.installments}x</Sub>}
+        </TableCell>
+        <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+          <TextAction data-cy="tx-edit" onClick={() => startEdit(t)}>
+            editar
+          </TextAction>
+          {onRepeat && !t.recurrenceId && t.installments === 1 && (
+            <TextAction data-cy="tx-repeat" title="Criar uma recorrência a partir deste lançamento" onClick={() => onRepeat(t)}>
+              repetir
+            </TextAction>
+          )}
+          <TextAction danger onClick={() => void handleRemove(t.id)}>
+            excluir
+          </TextAction>
+        </TableCell>
+      </TableRow>
+    );
+  }
+}
+
+/**
+ * TRF-5 (ADR-0016, regra 10): a transferencia na lista, marcada e com o valor em cor neutra (nao e gasto nem receita).
+ * Filtrada por uma conta, aparece como saida (−) ou entrada (+) dela.
+ */
+function TransferRow({
+  transfer,
+  accountName,
+  filterAccount,
+  onRemove,
+}: {
+  transfer: Transfer;
+  accountName: (id: string) => string;
+  filterAccount: string;
+  onRemove: () => void;
+}) {
+  const sign = filterAccount === transfer.fromAccountId ? '−' : filterAccount === transfer.toAccountId ? '+' : '';
+  return (
+    <TableRow data-cy="tx-transfer-row" data-id={transfer.id} sx={{ verticalAlign: 'top' }}>
+      <TableCell padding="checkbox" />
+      <TableCell sx={{ whiteSpace: 'nowrap' }}>{transfer.occurredOn}</TableCell>
+      <TableCell>
+        {transfer.description ?? 'Transferência'}
+        {transfer.notes && <Sub dataCy="tx-notes-label">{transfer.notes}</Sub>}
+      </TableCell>
+      <TableCell sx={{ color: 'text.secondary' }}>—</TableCell>
+      <TableCell data-cy="tx-transfer-label">Transferência</TableCell>
+      <TableCell data-cy="tx-transfer-accounts">
+        {accountName(transfer.fromAccountId)} → {accountName(transfer.toAccountId)}
+      </TableCell>
+      <TableCell align="right" data-cy="tx-transfer-value" className="transfer" sx={{ whiteSpace: 'nowrap' }}>
+        {sign}
+        {transfer.amount.toLocaleString('pt-BR', { style: 'currency', currency: transfer.currency })}
+      </TableCell>
+      <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+        <TextAction danger data-cy="tx-transfer-remove" onClick={onRemove}>
+          excluir
+        </TextAction>
+      </TableCell>
+    </TableRow>
   );
 }
 
@@ -586,4 +732,9 @@ function BulkOutcomeNotice({ outcome, onClose }: { outcome: BulkOutcome; onClose
 
 function messageOf(err: unknown): string {
   return err instanceof ApiError ? err.message : err instanceof Error ? err.message : 'Erro inesperado.';
+}
+
+/** TRF-5: os erros da API de transferências com o texto da tela. */
+function transferMessageOf(err: unknown): string {
+  return err instanceof ApiError && TRANSFER_ERRORS[err.code] ? TRANSFER_ERRORS[err.code] : messageOf(err);
 }
