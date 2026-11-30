@@ -9,12 +9,15 @@ import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
 import { accountsApi } from '../api/accounts';
 import { ApiError } from '../api/client';
+import { forecastApi, type AccountBalance } from '../api/reports';
 import type { Account } from '../api/types';
 import { DateField, Field, Notice, RowForm, ScopeSelect, TableBox, TextAction } from '../ui';
 import { todayIso } from '../appDate';
 
 export function AccountsView() {
   const [accounts, setAccounts] = useState<Account[]>([]);
+  // TRF-12 (ADR-0016, regra 12): saldo hoje de cada conta, calculado no reporting.
+  const [balances, setBalances] = useState<Record<string, AccountBalance>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -31,7 +34,10 @@ export function AccountsView() {
     setLoading(true);
     setError(null);
     try {
-      setAccounts(await accountsApi.list());
+      // O saldo hoje vem do reporting; se ele falhar, a aba continua com o saldo informado.
+      const [list, today] = await Promise.all([accountsApi.list(), forecastApi.accountBalances().catch(() => [])]);
+      setAccounts(list);
+      setBalances(Object.fromEntries(today.map((b) => [b.accountId, b])));
     } catch (err) {
       setError(messageOf(err));
     } finally {
@@ -135,7 +141,9 @@ export function AccountsView() {
                 <TableCell>Escopo</TableCell>
                 <TableCell>Documento</TableCell>
                 <TableCell>Moeda</TableCell>
-                <TableCell title="Ponto de partida do saldo projetado na Previsão">Saldo</TableCell>
+                <TableCell title="Saldo hoje: o informado mais o que entrou e saiu da conta depois dele, inclusive transferências">
+                  Saldo
+                </TableCell>
                 <TableCell />
               </TableRow>
             </TableHead>
@@ -191,12 +199,7 @@ export function AccountsView() {
                             —
                           </Box>
                         ) : (
-                          <span data-cy="account-balance-value">
-                            {a.openingBalance.toLocaleString('pt-BR', { style: 'currency', currency: a.currency })}
-                            <Box component="span" sx={{ display: 'block', fontSize: '0.75rem', color: 'text.secondary' }}>
-                              em {dateLabel(a.openingBalanceOn!)}
-                            </Box>
-                          </span>
+                          <BalanceToday account={a} today={balances[a.id]?.balance ?? null} />
                         )}
                         <TextAction data-cy="account-balance-edit" onClick={() => startBalance(a)}>
                           {a.openingBalance === null ? 'informar' : 'alterar'}
@@ -223,6 +226,33 @@ export function AccountsView() {
         </TableBox>
       )}
     </section>
+  );
+}
+
+/**
+ * TRF-12 (ADR-0016, regra 12): o saldo hoje, com o informado embaixo. Sem o saldo hoje (reporting fora do ar), mostra
+ * o informado como antes.
+ */
+function BalanceToday({ account, today: balance }: { account: Account; today: number | null }) {
+  const money = (value: number) => value.toLocaleString('pt-BR', { style: 'currency', currency: account.currency });
+  const informed = `${money(account.openingBalance!)} em ${dateLabel(account.openingBalanceOn!)}`;
+  return (
+    <span data-cy="account-balance-value">
+      {balance === null ? (
+        money(account.openingBalance!)
+      ) : (
+        <Box component="strong" data-cy="account-balance-today" sx={{ color: balance < 0 ? 'error.main' : undefined }}>
+          {money(balance)}
+        </Box>
+      )}
+      <Box
+        component="span"
+        data-cy="account-balance-informed"
+        sx={{ display: 'block', fontSize: '0.75rem', color: 'text.secondary' }}
+      >
+        {balance === null ? `em ${dateLabel(account.openingBalanceOn!)}` : `informado: ${informed}`}
+      </Box>
+    </span>
   );
 }
 
