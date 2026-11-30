@@ -15,10 +15,9 @@ import { transactionsApi } from '../api/transactions';
 import type { Account, CreditCard, PaymentMethod, Transaction } from '../api/types';
 import { CategoryDatalist, useCategorySuggestions } from './useCategorySuggestions';
 import { DateField, Field, Notice, RowForm, SelectField, TableBox, TextAction } from '../ui';
+import { todayIso } from '../appDate';
 
-function today(): string {
-  return new Date().toISOString().slice(0, 10);
-}
+const today = todayIso;
 
 /** REC-10: `onRepeat` abre a aba Recorrências com o lançamento como modelo ("repetir todo mês"). */
 export function TransactionsView({

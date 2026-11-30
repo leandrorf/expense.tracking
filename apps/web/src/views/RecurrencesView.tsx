@@ -24,14 +24,11 @@ import type { Account, CreditCard, PaymentMethod, Transaction } from '../api/typ
 import { adjustmentLabel, periodLabel, RecurrenceValuesRow } from './RecurrenceValuesRow';
 import { CategoryDatalist, useCategorySuggestions } from './useCategorySuggestions';
 import { DateField, Field, Notice, RowForm, SelectField, TableBox, TextAction } from '../ui';
+import { todayIso } from '../appDate';
 
 const MONTH_NAMES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 
-function today(): string {
-  const d = new Date();
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-}
+const today = todayIso;
 
 /** `2026-12-10` → `10/12/2026`. */
 function dateLabel(iso: string): string {

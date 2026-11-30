@@ -14,6 +14,7 @@ import { budgetsApi, type Budget, type BudgetHealth, type BudgetMonth, type Budg
 import { ApiError } from '../api/client';
 import { Field, MonthField, MonthNav, Notice, ScopeSelect, StatusChip, TableBox, TextAction, type StatusTone } from '../ui';
 import { CategoryDatalist, useCategorySuggestions } from './useCategorySuggestions';
+import { currentMonth, shiftMonth } from '../appDate';
 
 /** ADR-0002: limiar de atenção padrão, o mesmo do reporting. */
 const DEFAULT_WARNING_THRESHOLD = 80;
@@ -33,18 +34,7 @@ const FORM_SX = {
   '& > .MuiTextField-root': { flex: '1 1 140px' },
 } as const;
 
-/** Mês corrente no fuso do navegador, no formato `yyyy-MM` (o mesmo do `<input type="month">`). */
-function currentMonth(): string {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-}
 
-/** Soma `delta` meses a um `yyyy-MM`. */
-function shiftMonth(month: string, delta: number): string {
-  const [year, m] = month.split('-').map(Number);
-  const date = new Date(year, m - 1 + delta, 1);
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-}
 
 /** `2026-12` → `12/2026`. */
 function monthLabel(month: string): string {

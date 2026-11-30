@@ -15,15 +15,15 @@ import { ApiError } from '../api/client';
 import type { Account } from '../api/types';
 import { LedgerAccountsSection } from './LedgerAccountsSection';
 import { MonthField, Notice, SelectField, TableBox } from '../ui';
+import { currentMonth, shiftMonth } from '../appDate';
 
 function messageOf(err: unknown): string {
   return err instanceof ApiError ? err.message : err instanceof Error ? err.message : 'Erro inesperado.';
 }
 
 /** Mês anterior ao de hoje, `yyyy-MM`: é o que se manda ao contador. */
-export function previousMonth(today = new Date()): string {
-  const d = new Date(today.getFullYear(), today.getMonth() - 1, 1);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+export function previousMonth(now: Date = new Date()): string {
+  return shiftMonth(currentMonth(now), -1);
 }
 
 /**

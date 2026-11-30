@@ -17,6 +17,7 @@ import { cardPaymentsApi } from '../api/transactions';
 import type { Account, CreditCard } from '../api/types';
 import { InvoiceReconciliationPanel } from './InvoiceReconciliationPanel';
 import { DateField, Field, Notice, RowForm, SelectField, Stat, StatRow, StatusChip, TableBox, TextAction, type StatusTone } from '../ui';
+import { todayIso } from '../appDate';
 
 const STATUS: Record<InvoiceStatus, { label: string; tone: StatusTone }> = {
   Open: { label: 'Aberta', tone: 'info' },
@@ -41,10 +42,7 @@ function monthLabel(month: string): string {
   return `${m}/${year}`;
 }
 
-function today(): string {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-}
+const today = todayIso;
 
 function messageOf(err: unknown): string {
   return err instanceof ApiError ? err.message : err instanceof Error ? err.message : 'Erro inesperado.';

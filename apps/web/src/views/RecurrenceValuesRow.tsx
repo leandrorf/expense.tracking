@@ -9,6 +9,7 @@ import Typography from '@mui/material/Typography';
 import { ApiError } from '../api/client';
 import { recurrencesApi, type Recurrence } from '../api/recurrences';
 import { Field, MonthField, Notice, SelectField, TextAction } from '../ui';
+import { currentMonth, currentYear } from '../appDate';
 
 const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const INDEX_LABEL: Record<string, string> = {
@@ -25,9 +26,7 @@ export function periodLabel(period: string): string {
 
 /** Período de hoje na frequência da regra: `yyyy-MM` ou `yyyy`. */
 function currentPeriod(frequency: Recurrence['frequency']): string {
-  const d = new Date();
-  const year = String(d.getFullYear());
-  return frequency === 'Yearly' ? year : `${year}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  return frequency === 'Yearly' ? currentYear() : currentMonth();
 }
 
 /** "5%" ou "4,5%". */
