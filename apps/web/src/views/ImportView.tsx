@@ -38,6 +38,7 @@ const STATUS_LABELS: Record<ImportLineStatus, string> = {
   Invalid: 'Inválida',
   ExcludedByDefault: 'Fora por padrão',
   Imported: 'Importada',
+  TransferRegistered: 'Já registrada (transferência)',
 };
 
 /** MUI-9: cor do selo de situação de cada linha da prévia. */
@@ -47,6 +48,7 @@ const STATUS_TONES: Record<ImportLineStatus, StatusTone> = {
   Invalid: 'outside',
   ExcludedByDefault: 'attention',
   Imported: 'ok',
+  TransferRegistered: 'neutral',
 };
 
 /** O que o usuário decidiu na prévia; só vai ao servidor na confirmação (IMP-5). */
@@ -60,12 +62,23 @@ interface LineDraft {
   invoiceDueMonth: string;
   /** REC-9: mantém a sugestão de que a linha é a ocorrência de uma recorrência. */
   recurrence: boolean;
+  /** TRF-7 (ADR-0016, regra 8): transferência entre contas próprias em vez de lançamento. */
+  transfer: boolean;
+  transferAccountId: string;
 }
 
 /** Valor do select de meio que troca a linha para pagamento de fatura. */
 const INVOICE_PAYMENT = '__invoice';
 
-const canInclude = (line: ImportLine) => line.status === 'New' || line.status === 'ExcludedByDefault';
+/** TRF-7: valor do select de meio que troca a linha para transferência. */
+const TRANSFER = '__transfer';
+
+const canInclude = (line: ImportLine) =>
+  line.status === 'New' || line.status === 'ExcludedByDefault' || line.status === 'TransferRegistered';
+
+/** TRF-7: só linha de extrato de conta, que não seja o outro lado de uma transferência já registrada. */
+const canBeTransfer = (batch: ImportBatch, line: ImportLine) =>
+  batch.kind === 'BankAccount' && (line.status === 'New' || line.status === 'ExcludedByDefault');
 
 /** Só saída de extrato de conta pode ser pagamento de fatura (ADR-0005, decisão 10). */
 const canBeInvoicePayment = (batch: ImportBatch, line: ImportLine) =>
@@ -79,6 +92,8 @@ const draftOf = (line: ImportLine): LineDraft => ({
   invoiceCardId: line.invoiceCardId ?? '',
   invoiceDueMonth: line.invoiceDueMonth ?? '',
   recurrence: !!line.recurrenceId,
+  transfer: line.transfer ?? false,
+  transferAccountId: line.transferAccountId ?? '',
 });
 
 /** CYC-6: o dia de vencimento do ciclo da fatura do mês (`yyyy-MM`); sem histórico, o de hoje. */
@@ -248,16 +263,30 @@ export function ImportView({ onShowTransactions }: { onShowTransactions: () => v
     setDrafts((current) => ({ ...current, [id]: { ...current[id], ...change } }));
 
   const includedLines = batch ? batch.lines.filter((l) => drafts[l.id]?.included) : [];
-  const missingCategory = includedLines.filter((l) => !drafts[l.id]?.invoicePayment && !drafts[l.id]?.category.trim());
+  // TRF-7: transferência e o outro lado de uma já registrada não têm categoria.
+  const needsNoCategory = (l: ImportLine) =>
+    drafts[l.id]?.invoicePayment || drafts[l.id]?.transfer || l.status === 'TransferRegistered';
+  const missingCategory = includedLines.filter((l) => !needsNoCategory(l) && !drafts[l.id]?.category.trim());
+  // TRF-7: transferência precisa da outra conta.
+  const missingTransfer = includedLines.filter((l) => drafts[l.id]?.transfer && !drafts[l.id].transferAccountId);
+  const transfers = includedLines.filter((l) => drafts[l.id]?.transfer || l.status === 'TransferRegistered').length;
   // INV-11: pagamento de fatura precisa do cartão e do mês da fatura.
   const missingInvoice = includedLines.filter(
     (l) => drafts[l.id]?.invoicePayment && (!drafts[l.id].invoiceCardId || !drafts[l.id].invoiceDueMonth),
   );
   const invoicePayments = includedLines.filter((l) => drafts[l.id]?.invoicePayment).length;
-  const canConfirm = includedLines.length > 0 && missingCategory.length === 0 && missingInvoice.length === 0 && !busy;
+  const canConfirm =
+    includedLines.length > 0 && missingCategory.length === 0 && missingInvoice.length === 0 && missingTransfer.length === 0 && !busy;
   const activeCards = cards.filter((c) => c.isActive);
+  // TRF-7: a outra conta da transferência: ativa, da mesma moeda, sem a do extrato.
+  const batchAccount = accounts.find((a) => a.id === batch?.accountId);
+  const transferAccounts = accounts.filter((a) => a.id !== batch?.accountId && a.currency === (batchAccount?.currency ?? batch?.currency));
 
   function chooseMethod(line: ImportLine, value: string) {
+    if (value === TRANSFER) {
+      updateDraft(line.id, { transfer: true, invoicePayment: false });
+      return;
+    }
     if (value === INVOICE_PAYMENT) {
       const draft = drafts[line.id];
       // Com um só cartão na conta, já escolhe ele e a fatura de vencimento mais próximo.
@@ -265,11 +294,12 @@ export function ImportView({ onShowTransactions }: { onShowTransactions: () => v
       const card = only?.length === 1 ? only[0] : null;
       updateDraft(line.id, {
         invoicePayment: true,
+        transfer: false,
         ...(card ? { invoiceCardId: card.id, invoiceDueMonth: suggestDueMonth(line.occurredOn, card) } : {}),
       });
       return;
     }
-    updateDraft(line.id, { invoicePayment: false, paymentMethod: value });
+    updateDraft(line.id, { invoicePayment: false, transfer: false, paymentMethod: value });
   }
 
   function chooseInvoiceCard(line: ImportLine, cardId: string) {
@@ -310,9 +340,11 @@ export function ImportView({ onShowTransactions }: { onShowTransactions: () => v
           invoiceCardId: drafts[l.id].invoicePayment ? drafts[l.id].invoiceCardId || null : undefined,
           invoiceDueMonth: drafts[l.id].invoicePayment ? drafts[l.id].invoiceDueMonth || null : undefined,
           recurrence: l.recurrenceId && !drafts[l.id].recurrence ? false : undefined,
+          transfer: canBeTransfer(batch, l) ? drafts[l.id].transfer : undefined,
+          transferAccountId: drafts[l.id].transfer ? drafts[l.id].transferAccountId || null : undefined,
         })),
       );
-      includedLines.filter((l) => !drafts[l.id].invoicePayment).forEach((l) => remember(drafts[l.id].category));
+      includedLines.filter((l) => !needsNoCategory(l)).forEach((l) => remember(drafts[l.id].category));
       setResult(confirmed);
       setBatch(null);
     } catch (err) {
@@ -366,6 +398,8 @@ export function ImportView({ onShowTransactions }: { onShowTransactions: () => v
     const ignored = result.summary.total - result.summary.imported - result.summary.duplicate;
     const undone = result.status === 'Undone';
     const paymentsImported = result.lines.filter((l) => l.cardPaymentId).length;
+    // TRF-7: transferencias criadas e lados ja registrados que receberam a linha do extrato.
+    const transfersImported = result.lines.filter((l) => l.status === 'Imported' && (l.transferId || l.matchedTransferId)).length;
     return (
       <section>
         {heading('Importar')}
@@ -388,6 +422,8 @@ export function ImportView({ onShowTransactions }: { onShowTransactions: () => v
               : 'O Resumo e os orçamentos passam a contar os importados em alguns segundos.'}
             {!undone && paymentsImported > 0 &&
               ` ${paymentsImported} pagamento(s) de fatura foram registrados na fatura do cartão, sem virar gasto.`}
+            {!undone && transfersImported > 0 &&
+              ` ${transfersImported} linha(s) viraram transferência entre contas, sem virar gasto nem receita.`}
           </Typography>
           {errorNotice}
           {confirmingUndo ? (
@@ -399,8 +435,9 @@ export function ImportView({ onShowTransactions }: { onShowTransactions: () => v
               sx={{ mb: 0 }}
             >
               <Box sx={{ mb: 1.5 }}>
-                Excluir os {result.summary.imported - paymentsImported} lançamento(s)
-                {paymentsImported > 0 && ` e ${paymentsImported} pagamento(s) de fatura`} criados por esta importação? Os que
+                Excluir os {result.summary.imported - paymentsImported - transfersImported} lançamento(s)
+                {paymentsImported > 0 && ` e ${paymentsImported} pagamento(s) de fatura`}
+                {transfersImported > 0 && ` e desfazer ${transfersImported} transferência(s)`} criados por esta importação? Os que
                 você já excluiu ficam como estão.
               </Box>
               <Stack direction="row" spacing={1}>
@@ -511,15 +548,19 @@ export function ImportView({ onShowTransactions }: { onShowTransactions: () => v
                 const draft = drafts[line.id];
                 const includable = canInclude(line);
                 const asInvoice = draft.invoicePayment;
-                const needsCategory = draft.included && !asInvoice && !draft.category.trim();
+                const asTransfer = draft.transfer;
+                const otherSide = line.status === 'TransferRegistered';
+                const needsCategory = draft.included && !asInvoice && !asTransfer && !otherSide && !draft.category.trim();
                 const needsInvoice = draft.included && asInvoice && (!draft.invoiceCardId || !draft.invoiceDueMonth);
-                const flagged = flaggedLines.has(line.number) && (needsCategory || needsInvoice);
+                const needsTransfer = draft.included && asTransfer && !draft.transferAccountId;
+                const flagged = flaggedLines.has(line.number) && (needsCategory || needsInvoice || needsTransfer);
                 return (
                   <TableRow
                     key={line.id}
                     data-cy="import-row"
                     data-status={line.status}
                     data-invoice-payment={asInvoice ? 'true' : undefined}
+                    data-transfer={asTransfer ? 'true' : undefined}
                     sx={{
                       verticalAlign: 'top',
                       opacity: draft.included ? 1 : 0.6,
@@ -539,7 +580,7 @@ export function ImportView({ onShowTransactions }: { onShowTransactions: () => v
                     <TableCell sx={{ whiteSpace: 'nowrap' }}>{line.occurredOn ?? '—'}</TableCell>
                     <TableCell>
                       {line.description || '—'}
-                      {includable && !asInvoice && line.recurrenceId && (
+                      {includable && !asInvoice && !asTransfer && line.recurrenceId && (
                         <Box
                           component="label"
                           data-cy="import-row-recurrence-label"
@@ -565,12 +606,14 @@ export function ImportView({ onShowTransactions }: { onShowTransactions: () => v
                       {line.amount === null ? '—' : `${line.type === 'Expense' ? '−' : '+'}${money(line.amount, batch.currency)}`}
                     </TableCell>
                     <TableCell>
-                      {isCard || !includable ? (
+                      {otherSide ? (
+                        'Transferência'
+                      ) : isCard || !includable ? (
                         methodName(line.paymentMethod)
                       ) : (
                         <SelectField
                           dataCy="import-row-method"
-                          value={asInvoice ? INVOICE_PAYMENT : draft.paymentMethod ?? ''}
+                          value={asTransfer ? TRANSFER : asInvoice ? INVOICE_PAYMENT : draft.paymentMethod ?? ''}
                           onChange={(v) => chooseMethod(line, v)}
                           slotProps={{ htmlInput: { 'aria-label': `Meio de pagamento da linha ${line.number}` } }}
                           sx={{ minWidth: 170 }}
@@ -582,6 +625,9 @@ export function ImportView({ onShowTransactions }: { onShowTransactions: () => v
                           ))}
                           {canBeInvoicePayment(batch, line) && activeCards.length > 0 && (
                             <option value={INVOICE_PAYMENT}>Pagamento de fatura</option>
+                          )}
+                          {canBeTransfer(batch, line) && transferAccounts.length > 0 && (
+                            <option value={TRANSFER}>Transferência</option>
                           )}
                         </SelectField>
                       )}
@@ -625,7 +671,39 @@ export function ImportView({ onShowTransactions }: { onShowTransactions: () => v
                           </Typography>
                         </Stack>
                       )}
-                      {includable && !asInvoice && (
+                      {includable && asTransfer && (
+                        <Stack spacing={1} sx={{ minWidth: 190 }}>
+                          <SelectField
+                            dataCy="import-row-transfer-account"
+                            value={draft.transferAccountId}
+                            onChange={(v) => updateDraft(line.id, { transferAccountId: v })}
+                            error={needsTransfer}
+                            slotProps={{
+                              htmlInput: {
+                                'aria-label': `${line.type === 'Expense' ? 'Conta de destino' : 'Conta de origem'} da transferência da linha ${line.number}`,
+                                'aria-invalid': needsTransfer,
+                              },
+                            }}
+                          >
+                            <option value="">{line.type === 'Expense' ? 'Para qual conta?' : 'De qual conta?'}</option>
+                            {transferAccounts.map((a) => (
+                              <option key={a.id} value={a.id}>
+                                {a.name}
+                              </option>
+                            ))}
+                          </SelectField>
+                          <Typography variant="caption" color="text.secondary">
+                            Não vira gasto nem receita: move o saldo entre as contas.
+                          </Typography>
+                        </Stack>
+                      )}
+                      {includable && otherSide && (
+                        <Typography variant="caption" color="text.secondary" data-cy="import-row-transfer-registered" sx={{ display: 'block', maxWidth: 240 }}>
+                          O outro lado de uma transferência já registrada. Incluída, só guarda esta linha do extrato nela: nada
+                          novo é lançado.
+                        </Typography>
+                      )}
+                      {includable && !asInvoice && !asTransfer && !otherSide && (
                         <Field
                           dataCy="import-row-category"
                           placeholder={draft.included ? 'Obrigatória' : ''}
@@ -664,6 +742,8 @@ export function ImportView({ onShowTransactions }: { onShowTransactions: () => v
           <Typography variant="body2" data-cy="import-pending-count" aria-live="polite" sx={{ mr: 1 }}>
             {includedLines.length} incluída(s)
             {invoicePayments > 0 && ` · ${invoicePayments} pagamento(s) de fatura`}
+            {transfers > 0 && ` · ${transfers} transferência(s)`}
+            {missingTransfer.length > 0 && ` · ${missingTransfer.length} sem a outra conta`}
             {missingCategory.length > 0 && ` · ${missingCategory.length} sem categoria`}
             {missingInvoice.length > 0 && ` · ${missingInvoice.length} sem fatura escolhida`}
           </Typography>
