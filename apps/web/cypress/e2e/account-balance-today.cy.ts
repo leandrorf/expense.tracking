@@ -1,12 +1,15 @@
 import { appToday } from '../support/appDate';
 
 // TRF-12 (ADR-0016, regra 12): a coluna Saldo da aba Contas mostra o saldo hoje (calculado no reporting), com o
-// informado embaixo. Uma transferencia de 1.000 da corrente para a reserva, feita pela API (a tela da transferencia
+// informado embaixo. O saldo e informado com a data de ontem: ele vale no fim daquele dia (INV-13), entao so o que vem
+// depois dele, como a transferencia de hoje, o muda. Uma transferencia de 1.000 da corrente para a reserva, feita pela API (a tela da transferencia
 // e a TRF-5), muda o saldo hoje das duas; excluida, os saldos voltam.
 describe('Saldo hoje de cada conta', () => {
   const pad = (n: number) => String(n).padStart(2, '0');
   const today = appToday();
   const iso = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
+  const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
+  const yesterdayIso = `${yesterday.getFullYear()}-${pad(yesterday.getMonth() + 1)}-${pad(yesterday.getDate())}`;
 
   let stamp = 0;
   beforeEach(() => {
@@ -40,7 +43,7 @@ describe('Saldo hoje de cada conta', () => {
       cy.get('[data-cy=account-submit]').click();
       row(name).find('[data-cy=account-balance-edit]').click();
       cy.get('[data-cy=account-balance-amount]').type(balance);
-      cy.get('[data-cy=account-balance-date]').clear().type(iso);
+      cy.get('[data-cy=account-balance-date]').clear().type(yesterdayIso);
       cy.get('[data-cy=account-balance-save]').click();
     }
 
@@ -50,7 +53,7 @@ describe('Saldo hoje de cada conta', () => {
       .find('[data-cy=account-balance-informed]')
       .should('contain', 'informado:')
       .and('contain', '5.000,00')
-      .and('contain', `em ${pad(today.getDate())}/${pad(today.getMonth() + 1)}/${today.getFullYear()}`);
+      .and('contain', `em ${pad(yesterday.getDate())}/${pad(yesterday.getMonth() + 1)}/${yesterday.getFullYear()}`);
 
     // A transferencia vai pela API, com o token da sessao.
     cy.window().then((win) => {

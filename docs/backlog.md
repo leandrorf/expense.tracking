@@ -3744,7 +3744,8 @@ como próximo épico pelo dono do produto (2026-11-30).
     - **Tela:** a coluna "Saldo" mostra o saldo hoje (`GET /reports/account-balances`, em vermelho se negativo) e,
       embaixo, "informado: R$ X em dd/mm/aaaa". Conta sem saldo informado continua com "—" e "informar"; salvar ou
       remover o saldo recarrega a aba. Se o `reporting` não responder, a coluna mostra o informado como antes.
-    - **E2E:** `account-balance-today.cy.ts`: informa 5.000 e 0, transfere 1.000 pela API e espera o saldo hoje virar
+    - **E2E:** `account-balance-today.cy.ts`: informa 5.000 e 0 com a data de ontem (o saldo informado vale no fim do
+      dia, então o que é do próprio dia já está nele), transfere 1.000 pela API e espera o saldo hoje virar
       4.000 e 1.000; excluída a transferência, volta a 5.000 e 0. A `forecast-balance.cy.ts` continua valendo (o
       `account-balance-value` ainda traz o informado e a data).
   - *Dado* a corrente com saldo informado de R$ 5.000 em 30/11, *quando* abro a aba Contas depois de
