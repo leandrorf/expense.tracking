@@ -14,6 +14,15 @@ export interface ReportSummary {
   byCategory: TotalByKey[];
   byScope: TotalByKey[];
   byPaymentMethod: TotalByKey[];
+  /** TRF-4: transferências entre PF e PJ do período, por escopo; fora dos totais de receita e gasto. */
+  scopeTransfers: ScopeTransferTotal[];
+}
+
+/** TRF-4: o que um escopo (`Personal`/`Business`) recebeu do outro e enviou ao outro. */
+export interface ScopeTransferTotal {
+  scope: string;
+  received: number;
+  sent: number;
 }
 
 interface SummaryFilters {
@@ -170,7 +179,10 @@ export const invoicesApi = {
     apiFetch<void>(`/api/reports/cards/${cardId}/invoices/${dueMonth}/reconciliation`, { method: 'DELETE' }),
 };
 
-/** INV-8: fluxo de um mês num escopo. `result` = entradas − saídas − faturas (total). */
+/**
+ * INV-8: fluxo de um mês num escopo. `result` = entradas − saídas − faturas (total) + transferências recebidas de
+ * outro escopo − enviadas a outro escopo (TRF-4).
+ */
 export interface MonthFlow {
   income: number;
   expense: number;
@@ -186,6 +198,10 @@ export interface MonthFlow {
   recurringInvoices: number;
   /** RJT-8: quanto da parte recorrente é reajuste estimado, ainda não confirmado (entradas e saídas somadas). */
   estimatedRecurring: number;
+  /** TRF-4: transferências recebidas do outro escopo (PJ → PF ou PF → PJ); zero no total. */
+  transfersIn: number;
+  /** TRF-4: transferências enviadas ao outro escopo; zero no total. */
+  transfersOut: number;
 }
 
 interface ForecastMonth {

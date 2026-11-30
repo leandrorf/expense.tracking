@@ -378,6 +378,13 @@ function MonthlyScope(props: {
         <Figure label="Saídas + faturas" dataCy="goal-outflows">
           {money(status.outflows)}
         </Figure>
+        {(status.transfersIn > 0 || status.transfersOut > 0) && (
+          <Figure label="Transferências entre PF e PJ" dataCy="goal-transfers">
+            {status.transfersIn > 0 && <>+{money(status.transfersIn)}</>}
+            {status.transfersIn > 0 && status.transfersOut > 0 && ' / '}
+            {status.transfersOut > 0 && <>−{money(status.transfersOut)}</>}
+          </Figure>
+        )}
         <Figure label="Resultado previsto" dataCy="goal-result">
           {money(status.result)}
         </Figure>

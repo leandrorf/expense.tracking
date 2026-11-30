@@ -23,14 +23,19 @@ function round2(value: number): number {
 
 /**
  * O alvo do mês e a sobra depois da meta: para guardar, resultado − alvo; para o teto, teto − saídas. Negativa quando
- * a meta não fecha.
+ * a meta não fecha. TRF-4 (ADR-0016, regra 5): a transferência entre PF e PJ entra no resultado e na base do
+ * percentual (entradas + recebidas), mas não no teto, porque não é gasto.
  */
 export function goalOfMonth(
   term: MonthlyGoalTerm,
-  flow: { income: number; expense: number; invoices: number },
+  flow: { income: number; expense: number; invoices: number; transfersIn?: number; transfersOut?: number },
 ): { target: number; left: number } {
   const outflows = flow.expense + flow.invoices;
-  const target = term.kind === 'SavePercent' ? round2((flow.income * (term.percent ?? 0)) / 100) : term.amount ?? 0;
-  const left = term.kind === 'SpendCeiling' ? target - outflows : flow.income - outflows - target;
+  const received = flow.transfersIn ?? 0;
+  const sent = flow.transfersOut ?? 0;
+  const result = flow.income - outflows + received - sent;
+  const target =
+    term.kind === 'SavePercent' ? round2(((flow.income + received) * (term.percent ?? 0)) / 100) : term.amount ?? 0;
+  const left = term.kind === 'SpendCeiling' ? target - outflows : result - target;
   return { target, left: round2(left) };
 }
