@@ -1,10 +1,12 @@
+import { appToday } from '../support/appDate';
+
 // MET-11 (ADR-0013): jornada da meta e do objetivo. Numa conta PF nova, uma receita deixa o resultado do mes
 // folgado; a meta de guardar 1.000 fica "dentro" com o que sobra; um gasto que deixa so 100 para gastar muda a
 // situacao para "atencao". Depois um objetivo recebe um aporte, mostra o progresso e o ritmo, e o Resumo nao muda.
 // O usuario demo tem outros lancamentos PF no mes: os valores sao calculados a partir do resultado lido na tela.
 describe('Metas: jornada da meta do mes e do objetivo', () => {
   const pad = (n: number) => String(n).padStart(2, '0');
-  const today = new Date();
+  const today = appToday();
   const iso = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
   /** `R$ 1.234,56` / `-R$ 1.234,56` → numero (o espaco do toLocaleString e nao separavel). */
   const parse = (text: string) => Number(text.replace(/[^\d,-]/g, '').replace(',', '.'));

@@ -1,3 +1,5 @@
+import { appToday } from '../support/appDate';
+
 // MET-7 (ADR-0013): aba Metas. A meta do mes PF e definida pela tela e aparece com a forma e os numeros do mes;
 // um objetivo e criado, recebe um aporte, recusa uma retirada maior que o guardado, e e arquivado e reaberto.
 // O usuario demo e persistente: a meta PF e a mesma a cada execucao (a tela so a muda) e o objetivo tem nome unico.
@@ -28,7 +30,7 @@ describe('Metas', () => {
     cy.get('[data-cy=goal-scope-business] [data-cy=goal-result]').should('exist');
 
     // MET-8: a previsao PF mostra a meta do mes e a sobra; o Resumo mostra a situacao e leva a aba Metas.
-    const now = new Date();
+    const now = appToday();
     const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
     cy.get('[data-cy=tab-forecast]').click();
     cy.get('[data-cy=forecast-scope]').select('personal');
@@ -80,7 +82,7 @@ describe('Metas', () => {
     // MET-10: um objetivo PF de 1.200 com prazo daqui a 2 meses (3 meses contando o atual) precisa de 400 por mes.
     // Outros objetivos PF com prazo podem existir no demo: a soma e conferida pela diferenca.
     const name = `Soma ${Date.now()}`;
-    const now = new Date();
+    const now = appToday();
     const deadline = new Date(now.getFullYear(), now.getMonth() + 2, 1);
     const totalOf = ($body: JQuery<HTMLElement>) => Number($body.find('[data-cy=objectives-needed-personal]').attr('data-total') ?? 0);
 
@@ -107,7 +109,7 @@ describe('Metas', () => {
   it('avisa do objetivo atrasado perto do prazo e leva a aba Metas', () => {
     // MET-9: 1.000 ate o mes que vem, sem aporte: precisa de 500 por mes com ritmo zero (atrasado, 2 meses do prazo).
     const name = `Atrasado ${Date.now()}`;
-    const now = new Date();
+    const now = appToday();
     const next = new Date(now.getFullYear(), now.getMonth() + 1, 1);
     cy.get('[data-cy=objective-name]').type(name);
     cy.get('[data-cy=objective-target]').type('1000');

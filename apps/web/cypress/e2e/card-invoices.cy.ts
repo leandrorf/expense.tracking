@@ -1,3 +1,5 @@
+import { appToday } from '../support/appDate';
+
 // INV-7: faturas do cartao na SPA. Uma compra de hoje cai na fatura atual (aberta) e uma de dois
 // meses atras numa fatura ja vencida; o pagamento abate a fatura vencida e a exclusao devolve o saldo.
 describe('Faturas do cartao de credito', () => {
@@ -5,7 +7,7 @@ describe('Faturas do cartao de credito', () => {
   let stamp = 0;
   let accountName = '';
   let cardLabel = '';
-  const today = new Date();
+  const today = appToday();
   const iso = (d: Date) =>
     `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   // Dia 5 de dois meses atras: com fechamento dia 10 e vencimento dia 17, vence no proprio mes (ja passou).

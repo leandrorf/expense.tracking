@@ -1,9 +1,11 @@
+import { appToday } from '../support/appDate';
+
 // CTB-4: tela "Exportar para o contador". O usuario demo ja tem contas PJ (de outras execucoes),
 // entao o teste cobre a tela: mes anterior por padrao, previa do mes, mes sem movimento e o download
 // do ZIP com o nome que a previa mostra. A jornada completa (lancar, exportar, conferir) e a CTB-7.
 describe('Exportacao contabil', () => {
   const pad = (n: number) => String(n).padStart(2, '0');
-  const today = new Date();
+  const today = appToday();
   const previous = new Date(today.getFullYear(), today.getMonth() - 1, 1);
   const previousMonth = `${previous.getFullYear()}-${pad(previous.getMonth() + 1)}`;
 

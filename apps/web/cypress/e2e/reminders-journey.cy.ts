@@ -1,3 +1,5 @@
+import { appToday } from '../support/appDate';
+
 // NTF-4 (ADR-0009): jornada "aviso → resolver → aviso some". Uma fatura vencida sem pagamento e um
 // aluguel recorrente de amanha aparecem no sino; a fatura e paga pelo atalho, o aluguel e lancado pela
 // aba Recorrencias, e os dois avisos somem (sem dispensar nada). Os avisos sao achados pelo titulo,
@@ -6,7 +8,7 @@ describe('Avisos de vencimento (jornada: resolver)', () => {
   const pad = (n: number) => String(n).padStart(2, '0');
   const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   const addDays = (d: Date, days: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + days);
-  const today = new Date();
+  const today = appToday();
   // Mesma escolha do reminders.cy.ts: compra no dia do fechamento, vencimento 5 dias depois, ja passado.
   const purchase = [15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25]
     .map((k) => addDays(today, -k))

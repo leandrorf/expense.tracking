@@ -1,9 +1,11 @@
+import { appToday } from '../support/appDate';
+
 // RCN-6 (ADR-0011): conferir a fatura do cartao com a do banco pelo total. A compra de hoje cai na fatura atual;
 // informar o total do banco com R$ 10,00 a mais marca a fatura como conferida com a diferenca aceita, a fatura
 // ganha o selo; uma compra nova depois deixa a fatura "alterada depois da conferencia" (RCN-8); desfazer tira a marca.
 describe('Fatura: conferir pelo total do banco', () => {
   const pad = (n: number) => String(n).padStart(2, '0');
-  const today = new Date();
+  const today = appToday();
   const iso = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
 
   let stamp = 0;

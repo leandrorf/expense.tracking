@@ -1,3 +1,5 @@
+import { appToday } from '../support/appDate';
+
 // CYC-7 (ADR-0012): jornada da troca de ciclo pela SPA. Um cartao que fecha dia 10 e vence dia 17 tem uma compra
 // numa fatura que ja fechou, paga pela tela. O ciclo passa a fechar dia 25 e vencer dia 5 a partir da fatura que a
 // tela sugere. A fatura paga continua igual (total, pagamento, situacao); a fatura da troca fecha no dia 25 do mes
@@ -10,7 +12,7 @@ describe('Cartoes: jornada da troca de ciclo', () => {
   /** `R$ 1.234,56` → 1234.56 (o espaco do toLocaleString e nao separavel). */
   const parse = (text: string) => Number(text.replace(/[^\d,-]/g, '').replace(',', '.'));
 
-  const today = new Date();
+  const today = appToday();
   // Ciclo antigo (fecha 10): a fatura aberta e a deste mes ate o dia 10, depois a do mes seguinte.
   const open = new Date(today.getFullYear(), today.getMonth() + (today.getDate() <= 10 ? 0 : 1), 1);
   const paidMonth = new Date(open.getFullYear(), open.getMonth() - 1, 1); // ja fechou (dia 10 do mes dela)

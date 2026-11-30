@@ -1,3 +1,5 @@
+import { appHour, appToday } from '../support/appDate';
+
 // NTF-8 (ADR-0009, decisao 6): resumo diario por e-mail. O endereco e confirmado pelo link que chega no
 // Mailpit (SMTP de desenvolvimento); confirmado, o job do reporting (a cada 20 s no compose) manda o
 // resumo na hora escolhida, com o aviso de uma saida recorrente de amanha. A hora escolhida e a hora atual
@@ -5,11 +7,9 @@
 describe('Resumo dos avisos por e-mail', () => {
   const pad = (n: number) => String(n).padStart(2, '0');
   const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-  const today = new Date();
+  const today = appToday();
   const tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
-  const hourInSaoPaulo = Number(
-    new Intl.DateTimeFormat('en-US', { timeZone: 'America/Sao_Paulo', hour: 'numeric', hourCycle: 'h23' }).format(today),
-  );
+  const hourInApp = appHour();
   const mailpit = () => Cypress.env('mailpitUrl') as string;
 
   let stamp = 0;
@@ -87,7 +87,7 @@ describe('Resumo dos avisos por e-mail', () => {
     cy.get('[data-cy=reminders-settings-toggle]').click();
     cy.get('[data-cy=reminders-email]').clear().type(address);
     cy.get('[data-cy=reminders-email-enabled]').check({ force: true });
-    cy.get('[data-cy=reminders-email-hour]').select(String(hourInSaoPaulo));
+    cy.get('[data-cy=reminders-email-hour]').select(String(hourInApp));
     cy.get('[data-cy=reminders-settings-save]').click();
     cy.get('[data-cy=reminders-email-notice]').should('contain', `link de confirmação para ${address}`);
     cy.get('[data-cy=reminders-email-status]').should('have.attr', 'data-confirmed', 'false');

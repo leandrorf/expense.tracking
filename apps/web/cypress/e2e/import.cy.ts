@@ -1,3 +1,5 @@
+import { appToday } from '../support/appDate';
+
 // IMP-7/IMP-10: aba Importar. Extrato OFX de conta PF (prévia, categoria em lote, confirmação,
 // Lançamentos e Resumo) e fatura CSV de cartão PJ (pagamento da fatura fora, orçamento PJ subindo);
 // reenviar o mesmo arquivo traz o que já foi lançado como duplicado. Resumo e orçamentos leem a
@@ -206,7 +208,7 @@ describe('Importar extrato e fatura', () => {
     const accountName = `E2E UNDO ${stamp}`;
     const category = `Feira UNDO ${stamp}`;
     // Data do mês corrente: o acompanhamento de orçamentos abre no mês do navegador.
-    const now = new Date();
+    const now = appToday();
     const day = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
     const ofx = [
       'OFXHEADER:100', 'DATA:OFXSGML', 'VERSION:102', 'CHARSET:1252', '',
@@ -281,7 +283,7 @@ describe('Importar extrato e fatura', () => {
     const cardLabel = `Cartao IMP ${stamp}`;
     const category = `Viagens IMP ${stamp}`;
     // Datas no mês corrente: o acompanhamento de orçamentos abre no mês do navegador.
-    const now = new Date();
+    const now = appToday();
     const today = [now.getDate(), now.getMonth() + 1].map((n) => String(n).padStart(2, '0')).join('/') + `/${now.getFullYear()}`;
     const csv = [
       'Data;Descricao;Valor',

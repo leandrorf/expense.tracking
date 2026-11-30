@@ -1,3 +1,5 @@
+import { appToday } from '../support/appDate';
+
 // CTB-7: jornada da exportacao contabil pela SPA. Lanca numa conta PJ (CNPJ proprio do teste) e numa
 // PF, paga parte da fatura do cartao PJ, exporta a conta PJ na aba Contador e abre o ZIP baixado: so
 // os lancamentos PJ (a compra em 3x uma vez, inteira), o pagamento e o resumo com os totais da previa.
@@ -6,7 +8,7 @@
 // formulario de lancamento so registra gastos, entao a jornada nao tem receita.
 describe('Exportacao contabil (jornada PJ e PF)', () => {
   const pad = (n: number) => String(n).padStart(2, '0');
-  const today = new Date();
+  const today = appToday();
   const iso = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
   const br = `${pad(today.getDate())}/${pad(today.getMonth() + 1)}/${today.getFullYear()}`;
   const month = iso.slice(0, 7);

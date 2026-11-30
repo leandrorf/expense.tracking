@@ -1,3 +1,5 @@
+import { appToday } from '../support/appDate';
+
 // REC-7 (ADR-0008): jornada das recorrencias pela SPA. Numa conta PF com cartao (fecha 10, vence 17),
 // cadastra salario (dia 5 do mes que vem), aluguel (hoje) e uma assinatura no cartao (hoje). A previsao
 // conta os tres nos meses certos sem nenhum lancamento; lancar o aluguel com outro valor faz ele contar
@@ -7,7 +9,7 @@ describe('Recorrencias (jornada com previsao)', () => {
   const pad = (n: number) => String(n).padStart(2, '0');
   const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   const monthOf = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
-  const today = new Date();
+  const today = appToday();
   const current = monthOf(today);
   const next = monthOf(new Date(today.getFullYear(), today.getMonth() + 1, 1));
   const salaryDay = new Date(today.getFullYear(), today.getMonth() + 1, 5);

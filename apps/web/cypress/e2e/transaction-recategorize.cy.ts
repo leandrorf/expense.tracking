@@ -1,9 +1,11 @@
+import { appToday } from '../support/appDate';
+
 // LNC-7: recategorizar varios lancamentos de uma vez pela lista. Cada um vai com a versao que a lista
 // leu; o que mudou em outra aba (simulada com um PUT direto no gateway) e informado e continua
 // marcado, sem ser sobrescrito.
 describe('Recategorizar em lote', () => {
   const pad = (n: number) => String(n).padStart(2, '0');
-  const today = new Date();
+  const today = appToday();
   const iso = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
 
   let stamp = 0;

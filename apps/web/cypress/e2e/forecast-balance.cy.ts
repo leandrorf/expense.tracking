@@ -1,9 +1,11 @@
+import { appToday } from '../support/appDate';
+
 // INV-13: saldo informado por conta e saldo projetado no fim de cada mes da previsao. O usuario demo
 // acumula contas de outras execucoes, entao o teste compara o saldo PJ antes e depois (por diferenca)
 // e remove o saldo no fim para nao deixar rastro nas proximas execucoes.
 describe('Saldo projetado na previsao', () => {
   const pad = (n: number) => String(n).padStart(2, '0');
-  const today = new Date();
+  const today = appToday();
   const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   const monthOf = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
   const currentMonth = monthOf(today);

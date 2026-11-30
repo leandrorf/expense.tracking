@@ -1,3 +1,5 @@
+import { appToday } from '../support/appDate';
+
 // RCN-9 (ADR-0011): jornada da conferencia da fatura com o arquivo do banco. Num cartao novo, lancamos um
 // notebook em 3x, um mercado e uma padaria. O OFX da fatura do banco traz a parcela 1/3 do notebook, o mercado,
 // uma farmacia que faltou lancar e um IOF (e nao traz a padaria). A conciliacao mostra a parcela e o mercado
@@ -5,7 +7,7 @@
 // Lancamentos. Importar o que falta e excluir a padaria zeram a diferenca, e a fatura fica conferida.
 describe('Fatura: conferencia com o arquivo do banco (jornada)', () => {
   const pad = (n: number) => String(n).padStart(2, '0');
-  const today = new Date();
+  const today = appToday();
   const iso = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
   const ofxDay = iso.replaceAll('-', '');
 

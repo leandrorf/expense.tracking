@@ -1,3 +1,5 @@
+import { appToday } from '../support/appDate';
+
 // REC-9 e REC-10 (ADR-0008): a importacao reconhece a ocorrencia de uma recorrencia, e "repetir todo
 // mes" cria a regra a partir de um lancamento. As datas do extrato ficam em 2030 para nao depender
 // do dia em que o teste roda.
@@ -71,7 +73,7 @@ describe('Recorrencias na importacao e a partir de um lancamento', () => {
 
   it('"repetir" cria a regra a partir do lancamento, que conta como a ocorrencia do mes dele', () => {
     const [account, internet] = [`E2E Rec Repetir ${stamp}`, `Internet ${stamp}`];
-    const today = new Date();
+    const today = appToday();
     const nextDay = new Date(today.getFullYear(), today.getMonth() + 1, 1);
     nextDay.setDate(Math.min(today.getDate(), new Date(nextDay.getFullYear(), nextDay.getMonth() + 1, 0).getDate()));
     createAccount(account);

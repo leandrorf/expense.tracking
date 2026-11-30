@@ -1,10 +1,12 @@
+import { appToday } from '../support/appDate';
+
 // RJT-5 (ADR-0010): valores com vigencia e reajuste anual na aba Recorrencias. Uma regra que comecou ha
 // um ano, com reajuste de 5% neste mes, mostra o reajuste pendente; confirmado, o valor de hoje passa a
 // ser o reajustado. Um valor novo a partir de um mes futuro entra e sai da lista de vigencias, e editar a
 // regra mantem o reajuste configurado.
 describe('Recorrencias: valores e reajuste', () => {
   const pad = (n: number) => String(n).padStart(2, '0');
-  const now = new Date();
+  const now = appToday();
   const monthNames = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
   const startedOn = `${now.getFullYear() - 1}-${pad(now.getMonth() + 1)}-01`;
   const thisMonthLabel = `${monthNames[now.getMonth()]}/${now.getFullYear()}`;

@@ -1,3 +1,5 @@
+import { appToday } from '../support/appDate';
+
 // CYC-5 (ADR-0012): editar o cartao na aba Cartoes. Corrige nome e limite; troca o ciclo a partir da primeira
 // fatura possivel, vendo antes a fatura da troca; a troca fica pendente na lista e pode ser desfeita. Uma fatura
 // que ja fechou nao aceita a troca.
@@ -37,7 +39,7 @@ describe('Cartoes: editar dados e ciclo', () => {
     row().should('contain', '8.000,00');
 
     // Ciclo: a fatura do mes passado ja fechou; a primeira possivel vem preenchida, com a previa.
-    const now = new Date();
+    const now = appToday();
     const pad = (n: number) => String(n).padStart(2, '0');
     const past = new Date(now.getFullYear(), now.getMonth() - 1, 1);
     cy.get('[data-cy=card-edit-closing]').clear().type('25');
