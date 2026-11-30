@@ -3472,7 +3472,7 @@ o Must) → IDP-12 → IDP-13 → IDP-14 → IDP-15. As histórias IDP-2 a IDP-1
 - **Escopo grande para um repositório só:** se o OpenIddict for aceito, a IDP-6 encolhe; se não, ela vira
   várias histórias.
 
-## 🔵 EPIC TRF — Transferência entre contas  · *To Do*
+## 🟡 EPIC TRF — Transferência entre contas  · *In Progress*
 **Problema:** o app não tem como registrar dinheiro que só muda de lugar. Mandar R$ 1.000 da conta
 corrente para a poupança, aplicar na conta de investimento ou passar o pró-labore da conta PJ para a PF
 vira hoje um gasto numa conta e uma receita na outra. O mesmo dinheiro aparece como despesa no Resumo e
@@ -3525,7 +3525,7 @@ como próximo épico pelo dono do produto (2026-11-30).
 - **Gateway:** `/api/transactions/**` já vai para o `transactions`; uma rota `/transactions/transfers`, ao
   lado de `/transactions/card-payments`, não precisa de entrada nova no YARP.
 
-**Decisões em aberto (para a ADR-0016, TRF-1; a recomendação de cada uma vem junto):**
+**Decisões (aceitas na [ADR-0016](adr/0016-transferencia-entre-contas.md), TRF-1, todas pela recomendação; os detalhes de cada uma estão na ADR):**
 1. **Como a transferência é modelada.** Opções: (a) **entidade própria** `Transfer` no `transactions`, uma
    linha com conta de origem e de destino, como o `CardPayment`; (b) **par de lançamentos** com um tipo novo
    `Transfer` ligados por um `TransferId`; (c) no `accounts`. *Recomendação: (a)*. O pagamento de fatura já
@@ -3590,7 +3590,16 @@ como próximo épico pelo dono do produto (2026-11-30).
     objetivo pode ser medido pelo saldo de uma conta com saldo informado, em vez dos aportes, como Could
     (TRF-11). Os aportes continuam valendo para quem não usa conta separada.
 
-- 🔵 **TRF-1** ADR: transferência entre contas. → ADR-0016.
+- ✅ **TRF-1** ADR: transferência entre contas. → [ADR-0016](adr/0016-transferencia-entre-contas.md), Aceita.
+  - Feito assim: as 10 decisões aceitas pela recomendação. A ADR fixa o que as histórias deixavam em aberto:
+    - o resultado do escopo soma as transferências recebidas de outro escopo e subtrai as enviadas;
+    - a meta "guardar um percentual" calcula sobre entradas + transferências recebidas de outro escopo, e o
+      teto de gastos não conta transferência;
+    - a exportação contábil ganha o arquivo `transferencias-pf.csv`;
+    - na importação, o lado já registrado só recebe a chave da linha, e desfazer o lote solta essa chave;
+    - na conversão de pares, ficam fora as compras no cartão e os lançamentos de recorrência;
+    - o objetivo ligado a uma conta não aceita aportes.
+    Exemplos numéricos na regra 6 da ADR.
   - *Dado* as decisões em aberto 1 a 10 deste épico, *quando* o dono do produto revisa as opções, *então* a
     ADR-0016 é registrada como **Aceita** em `docs/adr/` (com o índice atualizado), com exemplos numéricos
     do saldo de duas contas e do resultado de PF e PJ antes e depois de uma transferência, e o PO ajusta as

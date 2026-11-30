@@ -74,8 +74,8 @@ edição de lançamentos, ADR-0007), **REC** (lançamentos recorrentes, ADR-0008
 de vencimento, ADR-0009), **RJT** (reajuste das recorrências, ADR-0010), **RCN** (conciliação da
 fatura, ADR-0011), **CYC** (editar o cartão e o ciclo da fatura, ADR-0012), **MET** (metas de
 gastos e de economia, ADR-0013), **MUI** (interface com Material UI, ADR-0014) e **IDP** (o
-`lrf.auth.api` como provedor de identidade, ADR-0015). Próximo, em refinamento: **TRF —
-transferência entre contas** (ADR-0016 a escrever na TRF-1).
+`lrf.auth.api` como provedor de identidade, ADR-0015). Em andamento: **TRF —
+transferência entre contas** (ADR-0016).
 
 ---
 
