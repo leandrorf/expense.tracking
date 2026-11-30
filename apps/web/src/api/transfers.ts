@@ -44,7 +44,40 @@ export const transfersApi = {
     apiFetch<Transfer>('/api/transactions/transfers', { method: 'POST', body: JSON.stringify(input) }),
 
   remove: (id: string) => apiFetch<void>(`/api/transactions/transfers/${id}`, { method: 'DELETE' }),
+
+  /** TRF-8: pares gasto + receita que parecem uma transferência registrada como dois lançamentos. */
+  candidates: () => apiFetch<TransferCandidate[]>('/api/transactions/transfers/candidates'),
+
+  /** TRF-8: converte o par (com a versão que a tela leu de cada lançamento) numa transferência. */
+  fromPair: (pair: TransferCandidate) =>
+    apiFetch<Transfer>('/api/transactions/transfers/from-pair', {
+      method: 'POST',
+      body: JSON.stringify({
+        expenseId: pair.expense.id,
+        expenseVersion: pair.expense.version,
+        incomeId: pair.income.id,
+        incomeVersion: pair.income.version,
+      }),
+    }),
 };
+
+/** TRF-8: um lado do par candidato. */
+export interface TransferPairSide {
+  id: string;
+  accountId: string;
+  description: string;
+  amount: number;
+  currency: string;
+  occurredOn: string;
+  version: number;
+}
+
+/** TRF-8: gasto numa conta e receita noutra, mesmo valor e moeda, até 3 dias de diferença. */
+export interface TransferCandidate {
+  expense: TransferPairSide;
+  income: TransferPairSide;
+  daysApart: number;
+}
 
 /** Mensagens da tela para os erros da API de transferências (ADR-0016, regra 2). */
 export const TRANSFER_ERRORS: Record<string, string> = {
@@ -56,4 +89,7 @@ export const TRANSFER_ERRORS: Record<string, string> = {
   'transfer.notes_too_long': 'As observações podem ter até 500 caracteres.',
   'transfer.account_not_found': 'Conta não encontrada.',
   'transfer.not_found': 'Esta transferência já tinha sido excluída.',
+  'transfer.pair_invalid': 'Este par não pode virar transferência (valor, moeda, datas ou contas não batem).',
+  'transaction.concurrency_conflict': 'Um dos lançamentos mudou depois que a lista foi lida. A lista foi recarregada.',
+  'transaction.not_found': 'Um dos lançamentos já tinha sido excluído. A lista foi recarregada.',
 };
