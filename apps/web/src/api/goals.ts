@@ -45,10 +45,13 @@ export interface MonthlyGoalScopeStatus {
   invoices: number;
   /** Saídas fora do cartão + faturas que vencem no mês. */
   outflows: number;
-  /** Entradas − saídas − faturas, o mesmo resultado da previsão. */
+  /** Entradas − saídas − faturas + transferências recebidas − enviadas, o mesmo resultado da previsão. */
   result: number;
   canStillSpend: number | null;
   situation: MonthlyGoalSituation | null;
+  /** TRF-4: transferências recebidas do outro escopo (PF ↔ PJ) e enviadas a ele no mês. */
+  transfersIn: number;
+  transfersOut: number;
 }
 
 export interface MonthlyGoalStatus {
@@ -71,6 +74,9 @@ export interface MonthlyGoalHistoryScope {
   outflows: number;
   result: number;
   achieved: boolean | null;
+  /** TRF-4: transferências recebidas do outro escopo e enviadas a ele no mês. */
+  transfersIn: number;
+  transfersOut: number;
 }
 
 export interface MonthlyGoalHistoryMonth {

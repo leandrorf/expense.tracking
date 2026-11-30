@@ -116,6 +116,26 @@ export function SummaryView({ onOpenGoals }: { onOpenGoals?: () => void }) {
             />
             <Breakdown title="Por meio de pagamento" items={summary.byPaymentMethod} currency={summary.currency} money={money} cy="by-payment-method" />
           </Grid>
+
+          {summary.scopeTransfers.length > 0 && (
+            // TRF-4 (ADR-0016, regra 5): fora dos totais e das categorias; não é receita nem gasto.
+            <Paper variant="outlined" data-cy="summary-scope-transfers" sx={{ p: 2, mt: 1.5 }}>
+              <Typography variant="h3" component="h3" sx={{ mb: 1 }}>
+                Transferências entre PF e PJ
+              </Typography>
+              <Box component="ul" sx={{ listStyle: 'none', p: 0, m: 0, display: 'grid', gap: 0.5 }}>
+                {summary.scopeTransfers.map((t) => (
+                  <Box component="li" key={t.scope} data-cy="summary-scope-transfer" data-scope={t.scope}>
+                    <strong>{SCOPE_LABEL[t.scope] ?? t.scope}</strong>: recebeu {money(t.received, summary.currency)}, enviou{' '}
+                    {money(t.sent, summary.currency)}
+                  </Box>
+                ))}
+              </Box>
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+                Dinheiro que mudou de escopo: não entra em gastos, receitas nem categorias.
+              </Typography>
+            </Paper>
+          )}
         </>
       ) : null}
     </section>

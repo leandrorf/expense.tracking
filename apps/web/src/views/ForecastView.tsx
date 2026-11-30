@@ -191,6 +191,16 @@ export function ForecastView() {
                         inclui {money(flow.estimatedRecurring)} de reajuste estimado
                       </Sub>
                     )}
+                    {scope !== 'total' && flow.transfersIn > 0 && (
+                      <Sub dataCy="forecast-transfers-in" title="Transferências entre PF e PJ: entram no resultado, não nas entradas">
+                        inclui {money(flow.transfersIn)} recebido do {scope === 'personal' ? 'PJ' : 'PF'}
+                      </Sub>
+                    )}
+                    {scope !== 'total' && flow.transfersOut > 0 && (
+                      <Sub dataCy="forecast-transfers-out" title="Transferências entre PF e PJ: saem do resultado, não das saídas">
+                        menos {money(flow.transfersOut)} enviado ao {scope === 'personal' ? 'PJ' : 'PF'}
+                      </Sub>
+                    )}
                   </TableCell>
                   {showGoal && <GoalCell term={goalRows[rows.findIndex((r) => r.month === month)]} flow={flow} money={money} />}
                   <TableCell align="right" data-cy="forecast-balance" sx={{ color: tone(flow.balance) }}>
