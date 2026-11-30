@@ -156,6 +156,13 @@ export function AccountingExportView() {
                 <span data-cy="accounting-lines">{preview.lines}</span> lançamento(s) e{' '}
                 <span data-cy="accounting-payments">{preview.payments}</span> pagamento(s) de fatura em{' '}
                 {preview.accounts} conta(s) PJ.
+                {(preview.transfers ?? 0) > 0 && (
+                  <>
+                    {' '}
+                    Mais <span data-cy="accounting-transfers">{preview.transfers}</span> transferência(s) com contas PF, em
+                    arquivo à parte: não são receita nem despesa, e a classificação (pró-labore ou lucros) fica com o contador.
+                  </>
+                )}
               </Typography>
               {preview.lastExport &&
                 (preview.lastExport.changed ? (
