@@ -12,6 +12,8 @@ export interface Transfer {
   description: string | null;
   notes: string | null;
   createdAtUtc: string;
+  /** TRF-10: versão lida, que volta na edição (409 se outra aba salvou antes). */
+  version: number;
 }
 
 interface RegisterTransferInput {
@@ -44,6 +46,10 @@ export const transfersApi = {
     apiFetch<Transfer>('/api/transactions/transfers', { method: 'POST', body: JSON.stringify(input) }),
 
   remove: (id: string) => apiFetch<void>(`/api/transactions/transfers/${id}`, { method: 'DELETE' }),
+
+  /** TRF-10: a transferência inteira mais a versão lida. */
+  update: (id: string, input: RegisterTransferInput & { version: number }) =>
+    apiFetch<Transfer>(`/api/transactions/transfers/${id}`, { method: 'PUT', body: JSON.stringify(input) }),
 
   /** TRF-8: pares gasto + receita que parecem uma transferência registrada como dois lançamentos. */
   candidates: () => apiFetch<TransferCandidate[]>('/api/transactions/transfers/candidates'),
@@ -89,6 +95,8 @@ export const TRANSFER_ERRORS: Record<string, string> = {
   'transfer.notes_too_long': 'As observações podem ter até 500 caracteres.',
   'transfer.account_not_found': 'Conta não encontrada.',
   'transfer.not_found': 'Esta transferência já tinha sido excluída.',
+  'transfer.concurrency_conflict':
+    'Esta transferência mudou em outra aba depois que você a abriu. A lista foi recarregada: abra a edição de novo.',
   'transfer.pair_invalid': 'Este par não pode virar transferência (valor, moeda, datas ou contas não batem).',
   'transaction.concurrency_conflict': 'Um dos lançamentos mudou depois que a lista foi lida. A lista foi recarregada.',
   'transaction.not_found': 'Um dos lançamentos já tinha sido excluído. A lista foi recarregada.',
