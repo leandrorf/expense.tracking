@@ -19,6 +19,8 @@ export interface AccountingExportPreview {
   unmappedLines: number;
   /** CTB-6: última exportação do mesmo mês e conta; nula se nunca exportado. */
   lastExport: AccountingLastExport | null;
+  /** TRF-9: transferências entre as contas PJ exportadas e contas PF (arquivo `transferencias-pf.csv`). */
+  transfers?: number;
 }
 
 /** CTB-6: o que foi exportado da última vez; `changed` = o ZIP de agora sairia diferente. */
