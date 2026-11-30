@@ -1,3 +1,5 @@
+import { appToday } from '../support/appDate';
+
 // NTF-3 (ADR-0009): o sino de avisos. Um cartao com uma fatura vencida sem pagamento e um aluguel
 // recorrente que vence amanha viram avisos; cada um leva aonde se resolve (a fatura certa na aba
 // Cartoes; a aba Recorrencias). O usuario demo acumula dados, entao os avisos sao achados pelo titulo.
@@ -5,7 +7,7 @@ describe('Avisos de vencimento', () => {
   const pad = (n: number) => String(n).padStart(2, '0');
   const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   const addDays = (d: Date, days: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + days);
-  const today = new Date();
+  const today = appToday();
 
   // Compra no dia do fechamento, vencimento 5 dias depois: escolhe uma compra de 15 a 25 dias atras em
   // que os dois dias existam em todo mes (1 a 28). A fatura venceu ha 10 a 20 dias: "vencida".

@@ -1,9 +1,11 @@
+import { appToday } from '../support/appDate';
+
 // LNC-2 (ADR-0007, decisao 7): receita e observacoes pelo formulario. A lista mostra receita com +
 // em verde e gasto com - em vermelho, e as observacoes abaixo da descricao. Receita nao e parcelada,
 // entao o formulario nem oferece parcelas para ela.
 describe('Receita e observacoes', () => {
   const pad = (n: number) => String(n).padStart(2, '0');
-  const today = new Date();
+  const today = appToday();
   const iso = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
 
   let stamp = 0;

@@ -1,3 +1,5 @@
+import { appToday } from '../support/appDate';
+
 // INV-9: previsao de caixa na SPA. O usuario demo acumula lancamentos de outras execucoes, entao o
 // teste compara cada celula antes e depois: um gasto com data futura entra no mes dele, e uma compra no
 // cartao entra so na fatura (mes de vencimento), nunca como saida no mes da compra.
@@ -7,7 +9,7 @@ describe('Previsao de caixa', () => {
   let cardLabel = '';
 
   const pad = (n: number) => String(n).padStart(2, '0');
-  const today = new Date();
+  const today = appToday();
   const monthOf = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
   const currentMonth = monthOf(today);
   // Cartao fecha dia 10 e vence dia 17: compra ate o dia 10 vence neste mes; depois, no seguinte.

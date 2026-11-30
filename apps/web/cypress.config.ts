@@ -49,6 +49,9 @@ export default defineConfig({
       gatewayUrl: process.env.E2E_GATEWAY_URL ?? 'http://localhost:8080',
       // NTF-8: API do Mailpit (SMTP de desenvolvimento), onde o E2E le os e-mails dos avisos.
       mailpitUrl: process.env.E2E_MAILPIT_URL ?? 'http://localhost:8025',
+      // Fuso do app (APP_TIME_ZONE do compose): o "hoje" das specs (cypress/support/appDate.ts) e o da SPA e
+      // dos servicos, qualquer que seja o fuso do navegador.
+      appTimeZone: process.env.E2E_APP_TIME_ZONE ?? 'America/Sao_Paulo',
       // Credenciais do usuario demo semeado pelo identity (IdentitySeeder).
       demoEmail: process.env.E2E_DEMO_EMAIL ?? 'demo@expense.local',
       demoPassword: process.env.E2E_DEMO_PASSWORD ?? 'Password123!',

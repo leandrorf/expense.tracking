@@ -1,10 +1,12 @@
+import { appToday } from '../support/appDate';
+
 // REC-5 (ADR-0008): a aba Recorrencias. Uma regra que comecou ha 20 dias tem a primeira ocorrencia
 // "a lancar"; lancada com o valor real, vira um lancamento comum marcado como recorrencia. A regra
 // e editada, a proxima ocorrencia e pulada e, no fim, a regra e excluida (o lancamento fica).
 describe('Recorrencias', () => {
   const pad = (n: number) => String(n).padStart(2, '0');
   const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-  const started = new Date();
+  const started = appToday();
   started.setDate(started.getDate() - 20);
 
   let stamp = 0;

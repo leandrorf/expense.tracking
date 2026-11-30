@@ -1,9 +1,11 @@
+import { appToday } from '../support/appDate';
+
 // LNC-5 (ADR-0007): editar um lancamento pela tela. O formulario abre preenchido com a conta travada,
 // salva com a versao lida e, se outra aba salvou antes (409), mostra o que esta gravado sem
 // sobrescrever. A "outra aba" e simulada com um PUT direto no gateway, com o token da sessao.
 describe('Edicao de lancamento', () => {
   const pad = (n: number) => String(n).padStart(2, '0');
-  const today = new Date();
+  const today = appToday();
   const iso = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
 
   let stamp = 0;

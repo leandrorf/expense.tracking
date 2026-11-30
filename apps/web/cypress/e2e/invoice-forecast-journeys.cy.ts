@@ -1,3 +1,5 @@
+import { appToday } from '../support/appDate';
+
 // INV-12: fatura e previsao nas jornadas PF e PJ, ponta a ponta pela SPA. O usuario demo acumula
 // lancamentos de outras execucoes, entao previsao e Resumo sao comparados por diferenca (antes/depois).
 describe('Fatura e previsao de caixa (PF e PJ)', () => {
@@ -9,7 +11,7 @@ describe('Fatura e previsao de caixa (PF e PJ)', () => {
     const [y, m] = month.split('-').map(Number);
     return monthOf(new Date(y, m - 1 + n, 1));
   };
-  const today = new Date();
+  const today = appToday();
 
   /** `R$ 1.234,56` → 1234.56; "paga" → 0. */
   const parse = (text: string) => (/\d/.test(text) ? Number(text.replace(/[^\d,-]/g, '').replace(',', '.')) : 0);

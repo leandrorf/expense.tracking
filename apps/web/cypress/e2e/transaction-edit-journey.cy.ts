@@ -1,10 +1,12 @@
+import { appToday } from '../support/appDate';
+
 // LNC-6 (ADR-0007): jornada da edicao pela SPA. Numa conta PJ com cartao e orcamentos, lanca uma
 // receita e uma compra em 3x e depois corrige a compra (valor, parcelas e categoria). Resumo,
 // orcamento e fatura leem a projecao do reporting, que aplica o TransactionUpdated. O usuario demo
 // acumula dados, entao a receita e comparada por diferenca e as categorias sao unicas por execucao.
 describe('Edicao de lancamento (jornada com relatorios)', () => {
   const pad = (n: number) => String(n).padStart(2, '0');
-  const today = new Date();
+  const today = appToday();
   const iso = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
 
   /** `R$ 1.234,56` → 1234.56. */

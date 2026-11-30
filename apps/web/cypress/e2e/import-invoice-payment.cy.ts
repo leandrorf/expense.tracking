@@ -1,3 +1,5 @@
+import { appToday } from '../support/appDate';
+
 // INV-11: no extrato de conta importado, a linha "PAG FATURA" vem sugerida como pagamento de fatura
 // do cartao da conta; confirmar registra o pagamento na fatura, e nao um gasto em Lancamentos.
 describe('Pagamento de fatura no extrato importado', () => {
@@ -12,8 +14,9 @@ describe('Pagamento de fatura no extrato importado', () => {
   /** A fatura de vencimento (dia 17) mais proximo de hoje, como a sugestao do servidor. */
   const suggestedMonth = (today: Date) => {
     const options = [-1, 0, 1].map((offset) => new Date(today.getFullYear(), today.getMonth() + offset, 17));
-    const due = options.reduce((best, d) =>
-      Math.abs(d.getTime() - today.getTime()) < Math.abs(best.getTime() - today.getTime()) ? d : best);
+    // Distancia em dias inteiros; no empate fica a anterior, como o MinBy do servidor (SuggestDueMonth).
+    const days = (d: Date) => Math.abs(Math.round((d.getTime() - today.getTime()) / 86_400_000));
+    const due = options.reduce((best, d) => (days(d) < days(best) ? d : best));
     return `${due.getFullYear()}-${pad(due.getMonth() + 1)}`;
   };
 
@@ -36,7 +39,7 @@ describe('Pagamento de fatura no extrato importado', () => {
     const stamp = Date.now();
     const accountName = `E2E Extrato Fatura ${stamp}`;
     const cardLabel = `Cartao Extrato ${stamp}`;
-    const today = new Date();
+    const today = appToday();
     const ymd = `${today.getFullYear()}${pad(today.getMonth() + 1)}${pad(today.getDate())}`;
     const month = suggestedMonth(today);
     const ofx = [

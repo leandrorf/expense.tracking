@@ -1,3 +1,5 @@
+import { appToday } from '../support/appDate';
+
 // RJT-10 (ADR-0010): jornada do reajuste pela SPA ate a previsao. Um aluguel de R$ 1.000 que comecou ha
 // um ano (dia 1), com reajuste anual de 5% neste mes, entra na previsao do mes que vem com o reajuste
 // estimado (RJT-8): R$ 1.050, marcado como estimado. Confirmado o reajuste pendente, o mes que vem fica em
@@ -9,7 +11,7 @@
 describe('Recorrencias (jornada do reajuste com previsao)', () => {
   const pad = (n: number) => String(n).padStart(2, '0');
   const monthOf = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
-  const today = new Date();
+  const today = appToday();
   const next = monthOf(new Date(today.getFullYear(), today.getMonth() + 1, 1));
   const afterNext = monthOf(new Date(today.getFullYear(), today.getMonth() + 2, 1));
   const startedOn = `${today.getFullYear() - 1}-${pad(today.getMonth() + 1)}-01`;
