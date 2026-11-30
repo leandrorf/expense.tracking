@@ -1,6 +1,6 @@
 import { appToday } from '../support/appDate';
 
-// TRF-5 (ADR-0016, regra 10): a transferencia pela aba Lancamentos. O formulario troca Meio, Cartao, Categoria e
+// TRF-5 (ADR-0016, regra 10) e TRF-10 (edicao): a transferencia pela aba Lancamentos. O formulario troca Meio, Cartao, Categoria e
 // Parcelas pela conta de destino (sem a de origem); a lista mostra a transferencia marcada, com "A -> B" e o valor em
 // cor neutra, como saida ou entrada quando filtrada por uma conta; o erro da API aparece no formulario; e excluir tira
 // a linha.
@@ -52,6 +52,15 @@ describe('Transferencia entre contas', () => {
     });
     // O formulario continua no tipo Transferencia, pronto para a proxima.
     cy.get('[data-cy=tx-type]').should('have.value', 'Transfer');
+
+    // TRF-10: editar o valor (o formulario abre com a transferencia e o tipo travado).
+    cy.contains('[data-cy=tx-transfer-row]', `Reserva ${stamp}`).find('[data-cy=tx-transfer-edit]').click();
+    cy.get('[data-cy=tx-transfer-editing]').should('contain', `Reserva ${stamp}`);
+    cy.get('[data-cy=tx-type]').should('be.disabled');
+    cy.get('[data-cy=tx-amount]').should('have.value', '250').clear().type('300');
+    cy.get('[data-cy=tx-submit]').should('have.text', 'Salvar alteração').click();
+    cy.contains('[data-cy=tx-transfer-row]', `Reserva ${stamp}`).find('[data-cy=tx-transfer-value]').should('contain', '300,00');
+    cy.get('[data-cy=tx-transfer-editing]').should('not.exist');
 
     cy.get('[data-cy=tx-filter-account]').select(checking);
     cy.contains('[data-cy=tx-transfer-row]', `Reserva ${stamp}`).find('[data-cy=tx-transfer-value]').should('contain', '−');

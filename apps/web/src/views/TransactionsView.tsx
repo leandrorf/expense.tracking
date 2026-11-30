@@ -68,6 +68,8 @@ export function TransactionsView({
   const [submitting, setSubmitting] = useState(false);
   // LNC-5 (ADR-0007): lancamento em edicao (o formulario e o mesmo da criacao) e o aviso de conflito.
   const [editing, setEditing] = useState<Transaction | null>(null);
+  // TRF-10: transferencia em edicao (o formulario e o mesmo, no tipo Transferencia).
+  const [editingTransfer, setEditingTransfer] = useState<Transfer | null>(null);
   const [conflict, setConflict] = useState(false);
   // LNC-7: lancamentos marcados na lista para recategorizar de uma vez.
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -158,6 +160,7 @@ export function TransactionsView({
 
   function resetForm() {
     setEditing(null);
+    setEditingTransfer(null);
     setType('Expense');
     setDescription('');
     setNotes('');
@@ -180,6 +183,21 @@ export function TransactionsView({
     setAmount(String(t.amount));
     setInstallments(t.installments);
     setOccurredOn(t.occurredOn);
+    setNotes(t.notes ?? '');
+    setError(null);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  /** TRF-10: abre o formulario com a transferencia (contas, valor, data e textos podem mudar). */
+  function startEditTransfer(t: Transfer) {
+    setEditing(null);
+    setEditingTransfer(t);
+    setType('Transfer');
+    setAccountId(t.fromAccountId);
+    setToAccountId(t.toAccountId);
+    setAmount(String(t.amount));
+    setOccurredOn(t.occurredOn);
+    setDescription(t.description ?? '');
     setNotes(t.notes ?? '');
     setError(null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -240,20 +258,31 @@ export function TransactionsView({
   async function handleTransfer() {
     setSubmitting(true);
     setError(null);
+    const input = {
+      fromAccountId: accountId,
+      toAccountId,
+      amount: Number(amount),
+      occurredOn,
+      description: description.trim() || undefined,
+      notes: notes.trim() || undefined,
+    };
     try {
-      await transfersApi.create({
-        fromAccountId: accountId,
-        toAccountId,
-        amount: Number(amount),
-        occurredOn,
-        description: description.trim() || undefined,
-        notes: notes.trim() || undefined,
-      });
+      if (editingTransfer) {
+        await transfersApi.update(editingTransfer.id, { ...input, version: editingTransfer.version });
+      } else {
+        await transfersApi.create(input);
+      }
       resetForm();
       setType('Transfer');
       await loadTransactions();
     } catch (err) {
       setError(transferMessageOf(err));
+      // TRF-10: outra aba salvou antes (ou excluiu): a lista volta com o que esta gravado, sem sobrescrever.
+      if (editingTransfer && err instanceof ApiError && (err.code === 'transfer.concurrency_conflict' || err.code === 'transfer.not_found')) {
+        resetForm();
+        setType('Transfer');
+        await loadTransactions().catch(() => undefined);
+      }
     } finally {
       setSubmitting(false);
     }
@@ -276,6 +305,7 @@ export function TransactionsView({
   async function handleRemoveTransfer(id: string) {
     try {
       await transfersApi.remove(id);
+      if (editingTransfer?.id === id) cancelEdit();
       await loadTransactions();
     } catch (err) {
       setError(transferMessageOf(err));
@@ -375,6 +405,14 @@ export function TransactionsView({
         </Typography>
       ) : (
         <>
+          {editingTransfer && (
+            <Notice severity="info" dataCy="tx-transfer-editing" icon={false}>
+              <strong>Editando a transferência: {editingTransfer.description ?? 'Transferência'}</strong>
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                Se uma das contas mudar, a linha de extrato ligada a ela deixa de valer para esta transferência.
+              </Typography>
+            </Notice>
+          )}
           {editing && (
             <Notice severity="info" dataCy="tx-editing" icon={false}>
               <strong>Editando: {editing.description}</strong>
@@ -403,6 +441,7 @@ export function TransactionsView({
             />
             <SelectField
               dataCy="tx-type"
+              disabled={editingTransfer !== null}
               label="Tipo"
               value={type}
               onChange={(v) => setType(v as EntryType)}
@@ -492,9 +531,9 @@ export function TransactionsView({
               slotProps={{ htmlInput: { maxLength: 500 } }}
             />
             <Button data-cy="tx-submit" variant="contained" type="submit" disabled={submitting} sx={{ height: 40 }}>
-              {submitting ? 'Salvando…' : editing ? 'Salvar alteração' : isTransfer ? 'Transferir' : 'Registrar'}
+              {submitting ? 'Salvando…' : editing || editingTransfer ? 'Salvar alteração' : isTransfer ? 'Transferir' : 'Registrar'}
             </Button>
-            {editing && (
+            {(editing || editingTransfer) && (
               <Button data-cy="tx-cancel" variant="outlined" color="inherit" type="button" onClick={cancelEdit} sx={{ height: 40 }}>
                 Cancelar
               </Button>
@@ -624,6 +663,7 @@ export function TransactionsView({
                     accountName={accountName}
                     filterAccount={filterAccount}
                     onRemove={() => void handleRemoveTransfer(row.item.id)}
+                    onEdit={() => startEditTransfer(row.item)}
                   />
                 ) : (
                   renderTransactionRow(row.item)
@@ -698,11 +738,13 @@ function TransferRow({
   accountName,
   filterAccount,
   onRemove,
+  onEdit,
 }: {
   transfer: Transfer;
   accountName: (id: string) => string;
   filterAccount: string;
   onRemove: () => void;
+  onEdit: () => void;
 }) {
   const sign = filterAccount === transfer.fromAccountId ? '−' : filterAccount === transfer.toAccountId ? '+' : '';
   return (
@@ -723,6 +765,9 @@ function TransferRow({
         {transfer.amount.toLocaleString('pt-BR', { style: 'currency', currency: transfer.currency })}
       </TableCell>
       <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+        <TextAction data-cy="tx-transfer-edit" onClick={onEdit}>
+          editar
+        </TextAction>
         <TextAction danger data-cy="tx-transfer-remove" onClick={onRemove}>
           excluir
         </TextAction>
