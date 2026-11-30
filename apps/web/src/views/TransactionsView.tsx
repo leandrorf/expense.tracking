@@ -12,7 +12,7 @@ import Typography from '@mui/material/Typography';
 import { accountsApi } from '../api/accounts';
 import { ApiError } from '../api/client';
 import { transactionsApi } from '../api/transactions';
-import { TRANSFER_ERRORS, transfersApi, type Transfer } from '../api/transfers';
+import { TRANSFER_ERRORS, transfersApi, type Transfer, type TransferCandidate } from '../api/transfers';
 import type { Account, CreditCard, PaymentMethod, Transaction } from '../api/types';
 import { CategoryDatalist, useCategorySuggestions } from './useCategorySuggestions';
 import { DateField, Field, Notice, RowForm, SelectField, TableBox, TextAction } from '../ui';
@@ -43,6 +43,9 @@ export function TransactionsView({
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   // TRF-5: transferências entre contas, na mesma lista (nunca são lançamentos).
   const [transfers, setTransfers] = useState<Transfer[]>([]);
+  // TRF-8: pares gasto + receita que parecem transferencias registradas como dois lancamentos.
+  const [candidates, setCandidates] = useState<TransferCandidate[]>([]);
+  const [converting, setConverting] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -93,9 +96,15 @@ export function TransactionsView({
 
   async function loadTransactions() {
     const filters = filterAccount ? { accountId: filterAccount } : {};
-    const [items, moved] = await Promise.all([transactionsApi.list(filters), transfersApi.list(filters)]);
+    const [items, moved, pairs] = await Promise.all([
+      transactionsApi.list(filters),
+      transfersApi.list(filters),
+      // A sugestao nao pode derrubar a lista: sem ela, a aba continua como antes.
+      transfersApi.candidates().catch(() => [] as TransferCandidate[]),
+    ]);
     setTransactions(items);
     setTransfers(moved);
+    setCandidates(pairs);
     // A selecao so guarda o que continua na lista (filtro trocado, excluido...).
     const visible = new Set(items.map((t) => t.id));
     setSelected((current) => new Set([...current].filter((id) => visible.has(id))));
@@ -250,6 +259,20 @@ export function TransactionsView({
     }
   }
 
+  /** TRF-8: os dois lancamentos viram uma transferencia; um conflito recarrega a lista com o que esta gravado. */
+  async function handleConvert(pair: TransferCandidate) {
+    setConverting(pair.expense.id);
+    setError(null);
+    try {
+      await transfersApi.fromPair(pair);
+    } catch (err) {
+      setError(transferMessageOf(err));
+    } finally {
+      setConverting(null);
+    }
+    await loadTransactions().catch((err) => setError(messageOf(err)));
+  }
+
   async function handleRemoveTransfer(id: string) {
     try {
       await transfersApi.remove(id);
@@ -315,6 +338,10 @@ export function TransactionsView({
   }
 
   const accountName = (id: string) => accounts.find((a) => a.id === id)?.name ?? '—';
+  // TRF-8: com o filtro de conta, so os pares que passam por ela.
+  const visibleCandidates = filterAccount
+    ? candidates.filter((p) => p.expense.accountId === filterAccount || p.income.accountId === filterAccount)
+    : candidates;
   // TRF-5: lancamentos e transferencias juntos, os mais recentes primeiro (a ordem da API vale no mesmo dia).
   const rows: Row[] = [
     ...transactions.map((t): Row => ({ kind: 'transaction', date: t.occurredOn, item: t })),
@@ -522,6 +549,45 @@ export function TransactionsView({
               Limpar seleção
             </Button>
           </RowForm>
+        </Paper>
+      )}
+      {visibleCandidates.length > 0 && (
+        <Paper variant="outlined" data-cy="tx-pairs" sx={{ p: 1.5, mb: 2 }}>
+          <Typography variant="h3" component="h3" sx={{ mb: 0.5 }}>
+            Lançamentos que parecem transferências
+          </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+            Um gasto numa conta e uma receita noutra, com o mesmo valor e até 3 dias de diferença. Convertidos, deixam de
+            contar como gasto e receita no Resumo e nos orçamentos.
+          </Typography>
+          <Box component="ul" sx={{ listStyle: 'none', p: 0, m: 0, display: 'grid', gap: 1 }}>
+            {visibleCandidates.map((pair) => (
+              <Box
+                component="li"
+                key={`${pair.expense.id}-${pair.income.id}`}
+                data-cy="tx-pair"
+                sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}
+              >
+                <span>
+                  <strong>
+                    {pair.expense.amount.toLocaleString('pt-BR', { style: 'currency', currency: pair.expense.currency })}
+                  </strong>{' '}
+                  saiu de <strong>{accountName(pair.expense.accountId)}</strong> em {pair.expense.occurredOn} (
+                  {pair.expense.description}) e entrou em <strong>{accountName(pair.income.accountId)}</strong> em{' '}
+                  {pair.income.occurredOn} ({pair.income.description})
+                </span>
+                <Button
+                  size="small"
+                  variant="outlined"
+                  data-cy="tx-pair-convert"
+                  disabled={converting !== null}
+                  onClick={() => void handleConvert(pair)}
+                >
+                  {converting === pair.expense.id ? 'Convertendo…' : 'converter em transferência'}
+                </Button>
+              </Box>
+            ))}
+          </Box>
         </Paper>
       )}
       {rows.length === 0 ? (
