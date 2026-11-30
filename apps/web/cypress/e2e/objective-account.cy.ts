@@ -45,11 +45,14 @@ describe('Objetivo medido pelo saldo de uma conta', () => {
     row().find('[data-cy=objective-account-open]').click();
     row().find('[data-cy=objective-account]').select(reserve);
     row().find('[data-cy=objective-account-save]').click();
-    row().find('[data-cy=objective-saved]').should('contain', `saldo hoje de ${reserve}`).and('contain', '1.000,00');
+    // O rotulo ("Guardado (saldo hoje de ...)") fica no <dt>; o data-cy, no valor (<dd>).
+    row().should('contain', `saldo hoje de ${reserve}`);
+    row().find('[data-cy=objective-saved]').should('contain', '1.000,00');
     row().find('[data-cy=contribution-open]').should('not.exist');
 
     row().find('[data-cy=objective-unlink-account]').click();
-    row().find('[data-cy=objective-saved]').should('not.contain', 'saldo hoje').and('contain', '300,00');
+    row().should('not.contain', 'saldo hoje');
+    row().find('[data-cy=objective-saved]').should('contain', '300,00');
     row().find('[data-cy=objective-archive]').click(); // limpeza: o demo e compartilhado pelas specs
   });
 });
