@@ -13,6 +13,7 @@ import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
 import { accountsApi } from '../api/accounts';
+import { budgetsApi, type BudgetImpact } from '../api/budgets';
 import { ApiError } from '../api/client';
 import {
   ACCEPTED_IMPORT_EXTENSIONS,
@@ -281,6 +282,43 @@ export function ImportView({ onShowTransactions }: { onShowTransactions: () => v
   // TRF-7: a outra conta da transferência: ativa, da mesma moeda, sem a do extrato.
   const batchAccount = accounts.find((a) => a.id === batch?.accountId);
   const transferAccounts = accounts.filter((a) => a.id !== batch?.accountId && a.currency === (batchAccount?.currency ?? batch?.currency));
+
+  // ALR-6 (ADR-0018, decisao 6): os orcamentos que os gastos incluidos deixam em Atencao ou estourados, antes de
+  // confirmar. Recalcula quando a selecao ou as categorias mudam; uma falha so deixa a previa sem o aviso.
+  const [budgetImpacts, setBudgetImpacts] = useState<BudgetImpact[]>([]);
+  const impactItems =
+    batch && batchAccount && !result
+      ? includedLines
+          .filter((l) => l.type === 'Expense' && !needsNoCategory(l) && drafts[l.id]?.category.trim() && l.amount && l.occurredOn)
+          .map((l) => ({
+            scope: batchAccount.scope,
+            category: drafts[l.id].category.trim(),
+            amount: l.amount!,
+            date: l.occurredOn!,
+            currency: batch.currency,
+          }))
+      : [];
+  const impactKey = JSON.stringify(impactItems);
+  useEffect(() => {
+    const items = JSON.parse(impactKey) as typeof impactItems;
+    if (items.length === 0) {
+      setBudgetImpacts([]);
+      return;
+    }
+
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      budgetsApi
+        .impact(items)
+        .then((impacts) => !cancelled && setBudgetImpacts(impacts.filter((i) => i.healthAfter !== 'OnTrack')))
+        .catch(() => !cancelled && setBudgetImpacts([]));
+    }, 400);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [impactKey]);
 
   function chooseMethod(line: ImportLine, value: string) {
     if (value === TRANSFER) {
@@ -749,6 +787,23 @@ export function ImportView({ onShowTransactions }: { onShowTransactions: () => v
         </TableBox>
 
         {errorNotice}
+        {budgetImpacts.length > 0 && (
+          <Notice
+            severity={budgetImpacts.some((i) => i.healthAfter === 'Exceeded') ? 'error' : 'warning'}
+            dataCy="import-budget-impact"
+          >
+            Com esta importação:
+            <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
+              {budgetImpacts.map((i) => (
+                <li key={`${i.budgetId}-${i.month}`} data-cy="import-budget-impact-item" data-health={i.healthAfter}>
+                  {i.category} ({i.scope === 'Business' ? 'PJ' : 'PF'}) de {i.month.split('-').reverse().join('/')}:{' '}
+                  {money(i.spentAfter, i.currency)} de {money(i.limit, i.currency)} ({i.percentAfter.toLocaleString('pt-BR')}%),{' '}
+                  {i.healthAfter === 'Exceeded' ? (i.healthBefore === 'Exceeded' ? 'já estava estourado' : 'estoura') : 'fica em atenção'}
+                </li>
+              ))}
+            </Box>
+          </Notice>
+        )}
         <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap', alignItems: 'center' }}>
           <Typography variant="body2" data-cy="import-pending-count" aria-live="polite" sx={{ mr: 1 }}>
             {includedLines.length} incluída(s)

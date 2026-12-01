@@ -56,7 +56,14 @@ export interface ReminderSettings {
   invoices: boolean;
   recurrences: boolean;
   budgets: boolean;
+  /**
+   * ALR-4 (ADR-0018, decisão 5): e-mail na hora quando um orçamento muda de situação no mês. `Exceeded` (padrão) só ao
+   * estourar; `WarningAndExceeded` também ao entrar em Atenção.
+   */
+  budgetAlerts?: BudgetAlertMode;
 }
+
+export type BudgetAlertMode = 'Off' | 'Exceeded' | 'WarningAndExceeded';
 
 /** NTF-8: resumo diário por e-mail; só sai com o endereço confirmado pelo link. */
 export interface ReminderEmail {

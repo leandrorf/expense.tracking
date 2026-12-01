@@ -63,8 +63,37 @@ export interface BudgetMonth {
   unbudgeted: UnbudgetedSpending[];
 }
 
+/** ALR-2: um gasto ainda não salvo (ou, em `removed`, o gasto como está gravado, na edição). */
+export interface BudgetImpactItem {
+  scope: BudgetScope;
+  category: string;
+  amount: number;
+  /** `yyyy-MM-dd`. */
+  date: string;
+  currency?: string;
+}
+
+/** ALR-2 (ADR-0018, decisão 1): um orçamento cujo consumido muda com os gastos informados. */
+export interface BudgetImpact {
+  month: string;
+  budgetId: string;
+  category: string;
+  scope: BudgetScope;
+  currency: string;
+  limit: number;
+  spentBefore: number;
+  spentAfter: number;
+  percentAfter: number;
+  healthBefore: BudgetHealth;
+  healthAfter: BudgetHealth;
+}
+
 export const budgetsApi = {
   list: () => apiFetch<Budget[]>('/api/budgets'),
+
+  /** ALR-2: como ficam os orçamentos com gastos ainda não salvos (só leitura). */
+  impact: (added: BudgetImpactItem[], removed: BudgetImpactItem[] = []) =>
+    apiFetch<BudgetImpact[]>('/api/budgets/impact', { method: 'POST', body: JSON.stringify({ added, removed }) }),
 
   /** Categorias já usadas (lançamentos + orçamentos), sem variações de maiúscula/acento. */
   categories: () => apiFetch<string[]>('/api/budgets/categories'),

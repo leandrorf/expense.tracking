@@ -10,6 +10,7 @@ import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
 import { accountsApi } from '../api/accounts';
+import { budgetsApi, type BudgetImpact } from '../api/budgets';
 import { CATEGORY_RULE_ERRORS, categoryRulesApi } from '../api/categoryRules';
 import { ApiError } from '../api/client';
 import { transactionsApi } from '../api/transactions';
@@ -20,6 +21,19 @@ import { DateField, Field, Notice, RowForm, SelectField, TableBox, TextAction } 
 import { todayIso } from '../appDate';
 
 const today = todayIso;
+
+/** ALR-3: "Com este gasto, o orçamento de Mercado (PF) vai a R$ 1.050,00 de R$ 1.000,00 (105%): estourado." */
+function budgetImpactText(i: BudgetImpact): string {
+  const money = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: i.currency || 'BRL' });
+  const scope = i.scope === 'Business' ? 'PJ' : 'PF';
+  const [year, month] = i.month.split('-');
+  const situation =
+    i.healthAfter === 'Exceeded' ? (i.healthBefore === 'Exceeded' ? 'já estava estourado' : 'estourado') : 'em atenção';
+  return (
+    `Com este gasto, o orçamento de ${i.category} (${scope}) de ${month}/${year} vai a ${money(i.spentAfter)} ` +
+    `de ${money(i.limit)} (${i.percentAfter.toLocaleString('pt-BR')}%): ${situation}. Você ainda pode registrar.`
+  );
+}
 
 /** CAT-7: mesma categoria pela chave do reporting (sem maiusculas, acentos e espacos extras). */
 const categoryKey = (c: string) => c.normalize('NFD').replace(/\p{M}/gu, '').trim().replace(/\s+/g, ' ').toLowerCase();
@@ -90,6 +104,8 @@ export function TransactionsView({
   const [ruleOffer, setRuleOffer] = useState<{ pattern: string; category: string } | null>(null);
   const [ruleOfferBusy, setRuleOfferBusy] = useState(false);
   const [ruleOfferMessage, setRuleOfferMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  // ALR-3 (ADR-0018, decisao 2): orcamentos que este gasto deixa em Atencao ou estourados, antes de salvar.
+  const [budgetImpacts, setBudgetImpacts] = useState<BudgetImpact[]>([]);
 
   const requiresCard = useMemo(
     () => paymentMethods.find((m) => m.code === paymentMethod)?.requiresCard ?? false,
@@ -312,6 +328,39 @@ export function TransactionsView({
       setRuleOfferBusy(false);
     }
   }
+
+  /**
+   * ALR-3 (ADR-0018, decisao 2): com conta, categoria, valor e data de um gasto, pergunta ao reporting como ficam os
+   * orcamentos (na edicao, sem o gasto como esta gravado). So avisa (Atencao ou Estourado); nunca bloqueia, e uma falha
+   * so deixa o formulario sem o aviso.
+   */
+  useEffect(() => {
+    const value = Number(amount);
+    const account = accounts.find((a) => a.id === accountId);
+    if (type !== 'Expense' || !category.trim() || !(value > 0) || !occurredOn || !account) {
+      setBudgetImpacts([]);
+      return;
+    }
+
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      const added = [{ scope: account.scope, category: category.trim(), amount: value, date: occurredOn, currency: account.currency }];
+      const removed =
+        editing && editing.type === 'Expense'
+          ? [{ scope: account.scope, category: editing.category, amount: editing.amount, date: editing.occurredOn, currency: account.currency }]
+          : [];
+      budgetsApi
+        .impact(added, removed)
+        .then((impacts) => {
+          if (!cancelled) setBudgetImpacts(impacts.filter((i) => i.healthAfter !== 'OnTrack'));
+        })
+        .catch(() => !cancelled && setBudgetImpacts([]));
+    }, 400);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [type, category, amount, occurredOn, accountId, accounts, editing]);
 
   /** TRF-5: registra a transferencia (a origem e a conta do formulario). */
   async function handleTransfer() {
@@ -603,6 +652,16 @@ export function TransactionsView({
               </Button>
             )}
           </RowForm>
+          {budgetImpacts.map((i) => (
+            <Notice
+              key={`${i.budgetId}-${i.month}`}
+              severity={i.healthAfter === 'Exceeded' ? 'error' : 'warning'}
+              dataCy="tx-budget-impact"
+              data-health={i.healthAfter}
+            >
+              {budgetImpactText(i)}
+            </Notice>
+          ))}
           {ruleOffer && (
             <Notice severity="info" dataCy="tx-rule-offer" onClose={() => setRuleOffer(null)}>
               <Typography variant="body2" sx={{ mb: 1 }}>
