@@ -21,6 +21,7 @@ import {
 import { AccountingExportView } from './views/AccountingExportView';
 import { AccountsView } from './views/AccountsView';
 import { BudgetsView } from './views/BudgetsView';
+import { CategoriesView } from './views/CategoriesView';
 import { CardsView } from './views/CardsView';
 import { ForecastView } from './views/ForecastView';
 import { GoalsView } from './views/GoalsView';
@@ -36,7 +37,18 @@ import { SummaryView } from './views/SummaryView';
 import { TransactionsView } from './views/TransactionsView';
 
 type Status = 'loading' | 'anonymous' | 'authenticated' | 'error';
-type Tab = 'summary' | 'forecast' | 'budgets' | 'goals' | 'accounts' | 'cards' | 'transactions' | 'recurrences' | 'import' | 'accounting';
+type Tab =
+  | 'summary'
+  | 'forecast'
+  | 'budgets'
+  | 'goals'
+  | 'accounts'
+  | 'cards'
+  | 'transactions'
+  | 'recurrences'
+  | 'import'
+  | 'categories'
+  | 'accounting';
 
 /** Abas na ordem da barra; o `data-cy` de cada uma é `tab-<valor>`. */
 const TABS: { value: Tab; label: string }[] = [
@@ -45,6 +57,7 @@ const TABS: { value: Tab; label: string }[] = [
   { value: 'transactions', label: 'Lançamentos' },
   { value: 'recurrences', label: 'Recorrências' },
   { value: 'import', label: 'Importar' },
+  { value: 'categories', label: 'Categorias' },
   { value: 'budgets', label: 'Orçamentos' },
   { value: 'goals', label: 'Metas' },
   { value: 'accounts', label: 'Contas' },
@@ -243,6 +256,7 @@ export function App() {
           />
         )}
         {tab === 'import' && <ImportView onShowTransactions={() => setTab('transactions')} />}
+        {tab === 'categories' && <CategoriesView />}
         {tab === 'budgets' && <BudgetsView />}
         {tab === 'goals' && <GoalsView />}
         {tab === 'accounts' && <AccountsView />}

@@ -37,6 +37,9 @@ export interface ImportLine {
   transferId?: string | null;
   /** TRF-7: na linha "já registrada (transferência)", a transferência de que ela é o outro lado. */
   matchedTransferId?: string | null;
+  /** CAT-3 (ADR-0017): a regra que deu a categoria da linha ("pela regra ..."). */
+  categoryRuleId?: string | null;
+  categoryRulePattern?: string | null;
 }
 
 interface ImportSummary {

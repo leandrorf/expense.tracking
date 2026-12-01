@@ -721,6 +721,17 @@ export function ImportView({ onShowTransactions }: { onShowTransactions: () => v
                           sx={{ minWidth: 170 }}
                         />
                       )}
+                      {includable && !asInvoice && !asTransfer && !otherSide && line.categoryRulePattern &&
+                        draft.category === (line.category ?? '') && (
+                          <Typography
+                            variant="caption"
+                            color="text.secondary"
+                            data-cy="import-row-category-rule"
+                            sx={{ display: 'block', mt: 0.5 }}
+                          >
+                            pela regra <strong>{line.categoryRulePattern}</strong>
+                          </Typography>
+                        )}
                     </TableCell>
                     <TableCell>
                       <StatusChip tone={STATUS_TONES[line.status]} label={STATUS_LABELS[line.status]} title={line.problem ?? undefined} />

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Checkbox from '@mui/material/Checkbox';
@@ -10,6 +10,7 @@ import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
 import { accountsApi } from '../api/accounts';
+import { CATEGORY_RULE_ERRORS, categoryRulesApi } from '../api/categoryRules';
 import { ApiError } from '../api/client';
 import { transactionsApi } from '../api/transactions';
 import { TRANSFER_ERRORS, transfersApi, type Transfer, type TransferCandidate } from '../api/transfers';
@@ -19,6 +20,10 @@ import { DateField, Field, Notice, RowForm, SelectField, TableBox, TextAction } 
 import { todayIso } from '../appDate';
 
 const today = todayIso;
+
+/** CAT-7: mesma categoria pela chave do reporting (sem maiusculas, acentos e espacos extras). */
+const categoryKey = (c: string) => c.normalize('NFD').replace(/\p{M}/gu, '').trim().replace(/\s+/g, ' ').toLowerCase();
+const sameCategory = (a: string, b: string) => categoryKey(a) === categoryKey(b);
 
 /** LNC-2: gasto ou receita; TRF-5 (ADR-0016, regra 10): ou transferência entre duas contas. */
 type EntryType = 'Expense' | 'Income' | 'Transfer';
@@ -77,6 +82,14 @@ export function TransactionsView({
   const [bulkSubmitting, setBulkSubmitting] = useState(false);
   const [bulkOutcome, setBulkOutcome] = useState<BulkOutcome | null>(null);
   const { categories, remember } = useCategorySuggestions();
+  // CAT-4 (ADR-0017, decisao 5): de onde veio a categoria preenchida sozinha ("pela regra ...", "pelo historico").
+  const [suggestedFrom, setSuggestedFrom] = useState<string | null>(null);
+  const categoryRef = useRef(category);
+  categoryRef.current = category;
+  // CAT-7: depois de mudar a categoria na edicao, a oferta de criar uma regra com a descricao como trecho.
+  const [ruleOffer, setRuleOffer] = useState<{ pattern: string; category: string } | null>(null);
+  const [ruleOfferBusy, setRuleOfferBusy] = useState(false);
+  const [ruleOfferMessage, setRuleOfferMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
   const requiresCard = useMemo(
     () => paymentMethods.find((m) => m.code === paymentMethod)?.requiresCard ?? false,
@@ -165,6 +178,7 @@ export function TransactionsView({
     setDescription('');
     setNotes('');
     setCategory('');
+    setSuggestedFrom(null);
     setAmount('');
     setInstallments(1);
     setCreditCardId('');
@@ -180,6 +194,7 @@ export function TransactionsView({
     setCreditCardId(t.creditCardId ?? '');
     setDescription(t.description);
     setCategory(t.category);
+    setSuggestedFrom(null);
     setAmount(String(t.amount));
     setInstallments(t.installments);
     setOccurredOn(t.occurredOn);
@@ -231,6 +246,13 @@ export function TransactionsView({
     try {
       if (editing) {
         await transactionsApi.update(editing.id, { ...input, version: editing.version });
+        // CAT-7: a categoria mudou; oferece uma regra para os proximos com essa descricao.
+        if (sameCategory(editing.category, category)) {
+          setRuleOffer(null);
+        } else {
+          setRuleOffer({ pattern: description.trim(), category: category.trim() });
+          setRuleOfferMessage(null);
+        }
       } else {
         await transactionsApi.create(input);
       }
@@ -251,6 +273,43 @@ export function TransactionsView({
       }
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  /**
+   * CAT-4 (ADR-0017, decisao 5): ao sair da descricao de um lancamento novo com a categoria vazia, preenche pela regra
+   * vencedora ou pelo historico. Nunca sobrescreve o que foi digitado; a sugestao e conveniencia (falha = nada).
+   */
+  async function suggestCategory() {
+    if (editing || isTransfer || categoryRef.current.trim() || !description.trim() || !accountId) return;
+    try {
+      const suggestion = await categoryRulesApi.suggest(description.trim(), type as 'Expense' | 'Income', accountId);
+      if (!suggestion.category || categoryRef.current.trim()) return;
+      setCategory(suggestion.category);
+      setSuggestedFrom(suggestion.source === 'rule' ? `pela regra "${suggestion.rulePattern}"` : 'pelo histórico');
+    } catch {
+      // Sem sugestao, o formulario segue como antes.
+    }
+  }
+
+  /** CAT-7: cria a regra oferecida depois de mudar a categoria de um lancamento. */
+  async function createOfferedRule() {
+    if (!ruleOffer) return;
+    setRuleOfferBusy(true);
+    try {
+      const rule = await categoryRulesApi.create({ pattern: ruleOffer.pattern, category: ruleOffer.category, type: null, accountId: null });
+      setRuleOffer(null);
+      setRuleOfferMessage({
+        ok: true,
+        text: `Regra "${rule.pattern}" → ${rule.category} criada. Ela vale para as próximas importações e lançamentos; veja na aba Categorias.`,
+      });
+    } catch (err) {
+      setRuleOfferMessage({
+        ok: false,
+        text: err instanceof ApiError ? (CATEGORY_RULE_ERRORS[err.code] ?? err.message) : messageOf(err),
+      });
+    } finally {
+      setRuleOfferBusy(false);
     }
   }
 
@@ -486,6 +545,7 @@ export function TransactionsView({
               label={isTransfer ? 'Descrição (opcional)' : 'Descrição'}
               value={description}
               onChange={setDescription}
+              onBlur={() => void suggestCategory()}
               required={!isTransfer}
               slotProps={isTransfer ? { htmlInput: { maxLength: 120 } } : undefined}
             />
@@ -494,8 +554,12 @@ export function TransactionsView({
                 dataCy="tx-category"
                 label="Categoria"
                 value={category}
-                onChange={setCategory}
+                onChange={(v) => {
+                  setCategory(v);
+                  setSuggestedFrom(null);
+                }}
                 required
+                helperText={suggestedFrom ? <span data-cy="tx-category-suggested">{suggestedFrom}</span> : undefined}
                 slotProps={{ htmlInput: { list: 'tx-category-suggestions', autoComplete: 'off' } }}
               />
             )}
@@ -539,6 +603,45 @@ export function TransactionsView({
               </Button>
             )}
           </RowForm>
+          {ruleOffer && (
+            <Notice severity="info" dataCy="tx-rule-offer" onClose={() => setRuleOffer(null)}>
+              <Typography variant="body2" sx={{ mb: 1 }}>
+                Categoria trocada para <strong>{ruleOffer.category}</strong>. Quer que os próximos lançamentos com esta
+                descrição já venham assim? Ajuste o trecho se quiser que valha para descrições parecidas.
+              </Typography>
+              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
+                <Field
+                  dataCy="tx-rule-pattern"
+                  label="A descrição contém"
+                  size="small"
+                  value={ruleOffer.pattern}
+                  onChange={(pattern) => setRuleOffer({ ...ruleOffer, pattern })}
+                  slotProps={{ htmlInput: { maxLength: 60 } }}
+                />
+                <Button
+                  data-cy="tx-rule-create"
+                  variant="contained"
+                  size="small"
+                  disabled={ruleOfferBusy}
+                  onClick={() => void createOfferedRule()}
+                >
+                  criar regra
+                </Button>
+                <Button size="small" color="inherit" onClick={() => setRuleOffer(null)}>
+                  agora não
+                </Button>
+              </Box>
+            </Notice>
+          )}
+          {ruleOfferMessage && (
+            <Notice
+              severity={ruleOfferMessage.ok ? 'success' : 'error'}
+              dataCy="tx-rule-offer-result"
+              onClose={() => setRuleOfferMessage(null)}
+            >
+              {ruleOfferMessage.text}
+            </Notice>
+          )}
         </>
       )}
 
