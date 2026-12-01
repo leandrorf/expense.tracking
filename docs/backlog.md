@@ -3877,7 +3877,7 @@ TRF-9 → TRF-10 → TRF-11. A TRF-3 vem antes da TRF-2 para o `reporting` já s
 - **Sugestão na importação:** frases como "APLICACAO" e "RESGATE" variam de banco para banco. É só
   sugestão e o usuário confirma; a lista de frases cresce como a do pagamento de fatura.
 
-## 🟡 EPIC CAT — Regras de categorização automática  · *In Progress*
+## 🟢 EPIC CAT — Regras de categorização automática  · *Done*
 **Problema:** todo lançamento precisa de uma categoria, e quase sempre é o usuário quem a escolhe. A
 importação sugere pelo histórico, mas só quando a descrição é idêntica a uma já usada. Os bancos põem
 números, cidades e códigos na descrição ("UBER *TRIP 1234 SAO PAULO", "UBER *TRIP 5678"), então a mesma loja
@@ -3932,7 +3932,16 @@ Escolhido como próximo épico pelo dono do produto (2026-12-01).
     é registrada como **Aceita** em `docs/adr/` (com o índice atualizado), com um exemplo de regras que
     competem e de aplicação ao passado, e o PO ajusta as histórias seguintes ao que foi decidido.
   - Estimativa: 2 · **Must** · Dependências: —
-- 🔵 **CAT-2** Criar, listar, editar e excluir regras na API. → `CategoryRule` no `transactions`, `/transactions/category-rules`.
+- ✅ **CAT-2** Criar, listar, editar e excluir regras na API. → `CategoryRule` no `transactions`, `/transactions/category-rules`.
+  - Feito assim:
+    - **Domínio:** `Domain/Categorization/CategoryRule.cs` com `CategoryRule` (trecho, `PatternKey`, categoria, tipo e
+      conta opcionais), `MatchKey` (sem maiúsculas, acentos e espaços repetidos, com o mapa de acentos explícito) e
+      `CategoryRuleSet.WinnerFor` (trecho mais longo; empate: mais filtros, depois a alterada por último).
+    - **Persistência:** tabela `category_rules` (migration `CategoryRules`), índice por dono. A duplicidade (mesma
+      chave, tipo e conta) é checada no handler, porque o MySQL aceita vários nulos num índice único.
+    - **Rotas:** `GET`, `POST` (201), `PUT /{id}` e `DELETE /{id}` (204) em `/transactions/category-rules`. Conta do
+      filtro lida no `accounts` com o token do usuário; na edição, só a conta nova é validada (uma regra antiga pode
+      apontar para uma conta desativada depois). Tipo fora de `Expense`/`Income` = 400 `category_rule.type_invalid`.
   - *Dado* uma conta PF ativa, *quando* crio a regra "uber" → "Transporte" só para despesas, *então* recebo
     201 com a regra, ela aparece no `GET`, e criar de novo "UBER" com o mesmo tipo e conta dá 409
     `category_rule.duplicate`.
@@ -3941,26 +3950,46 @@ Escolhido como próximo épico pelo dono do produto (2026-12-01).
   - *Dado* uma regra, *quando* a edito ou excluo, *então* a mudança vale a partir dali; regra de outro
     usuário dá 404 `category_rule.not_found`.
   - Estimativa: 5 · **Must** · Dependências: CAT-1
-- 🔵 **CAT-3** Regras na importação. → `ImportBatch` recebe as regras; `categoryRuleId` na linha.
+- ✅ **CAT-3** Regras na importação. → `ImportBatch` recebe as regras; `categoryRuleId` na linha.
+  - Feito assim: a prévia lê as regras do dono uma vez (`CategoryRuleSet`) e, para cada linha que pode entrar, usa
+    a vencedora com o tipo da linha e a conta do lote; sem regra, o histórico; sem os dois, a pista de encargo.
+    A linha guarda `categoryRuleId` e `categoryRulePattern` (colunas novas em `import_lines`, na mesma migration);
+    trocar a categoria na revisão ou virar ocorrência de recorrência tira a marca. A SPA mostra "pela regra
+    *trecho*" embaixo da categoria enquanto ela não muda.
   - *Dado* as regras "UBER" → Transporte e "UBER EATS" → Alimentação e um histórico que diz "Outros" para
     "UBER *TRIP 1234", *quando* importo um extrato com "UBER *TRIP 1234" e "Uber Eats *Pedido 9", *então* a
     prévia mostra Transporte e Alimentação, cada uma "pela regra" correspondente.
   - *Dado* uma linha sem regra que casa, *quando* importo, *então* vale o histórico e, sem ele, a pista de
     encargo do cartão, como hoje; a linha de ocorrência de recorrência mantém a categoria da recorrência.
   - Estimativa: 3 · **Must** · Dependências: CAT-2
-- 🔵 **CAT-4** Sugestão de categoria no lançamento manual. → `GET /transactions/category-suggestion`.
+- ✅ **CAT-4** Sugestão de categoria no lançamento manual. → `GET /transactions/category-suggestion`.
+  - Feito assim: a rota recebe `description`, `type` e `accountId` e devolve `{ category, source, ruleId,
+    rulePattern }` (`source` = `rule` ou `history`; tudo nulo sem sugestão). A SPA chama ao sair da descrição de um
+    lançamento novo com a categoria vazia, preenche só se ela continuar vazia na volta e mostra "pela regra ..." ou
+    "pelo histórico" embaixo do campo; digitar na categoria tira o aviso. A edição não chama a sugestão.
   - *Dado* a regra "IFOOD" → Alimentação, *quando* digito "IFOOD *RESTAURANTE" num lançamento novo com a
     categoria vazia e saio do campo, *então* a categoria vira Alimentação com o aviso "pela regra IFOOD".
   - *Dado* uma categoria já digitada, *quando* saio da descrição, *então* ela não muda.
   - *Dado* nenhuma regra, mas um lançamento anterior com a mesma descrição, *quando* saio da descrição,
     *então* a categoria vem "pelo histórico".
   - Estimativa: 3 · **Should** · Dependências: CAT-2
-- 🔵 **CAT-5** Tela de regras na SPA. → aba **Categorias**.
+- ✅ **CAT-5** Tela de regras na SPA. → aba **Categorias**.
+  - Feito assim: `views/CategoriesView.tsx` e `api/categoryRules.ts`. Formulário com trecho, categoria (com as
+    sugestões de categoria), tipo e conta (só as ativas, mais a atual na edição); lista ordenada pelo trecho com
+    "aplicar aos existentes", "editar" e "excluir". Erros da API em português (`CATEGORY_RULE_ERRORS`). A aba
+    entrou no teste de acessibilidade. E2E `category-rules.cy.ts`: regra, lançamento manual, importação, aplicar
+    ao passado, criar regra pela edição e limpeza. O `reset-demo-data` apaga as regras.
   - *Dado* a aba Categorias, *quando* crio, edito e excluo uma regra, *então* a lista mostra trecho, tipo,
     conta e categoria, e os erros da API aparecem no formulário.
   - E2E: criar a regra, importar um extrato com a descrição e ver a categoria "pela regra" na prévia.
   - Estimativa: 5 · **Must** · Dependências: CAT-2, CAT-3
-- 🔵 **CAT-6** Aplicar uma regra aos lançamentos existentes. → `POST /{id}/preview` e `POST /{id}/apply`.
+- ✅ **CAT-6** Aplicar uma regra aos lançamentos existentes. → `POST /{id}/preview` e `POST /{id}/apply`.
+  - Feito assim: `ApplyCategoryRuleHandler` calcula, na hora, os lançamentos do dono (na conta da regra, se houver)
+    em que ela é a vencedora, fora as ocorrências de recorrência e os que já têm a categoria pela `MatchKey`. A
+    prévia devolve `count` e até 10 exemplos (mais recentes primeiro, com a categoria atual e a nova); o `apply`
+    recategoriza como a LNC-7 (`Recategorize`, versão nova e `TransactionUpdated` no mesmo commit) e devolve
+    `updated`. Mais de 5.000 = 400 `category_rule.apply_too_large`. Na SPA, a prévia abre embaixo da regra, com
+    "Recategorizar N".
   - *Dado* 14 lançamentos "UBER *TRIP ..." em "Outros" e 3 "UBER EATS ..." em "Alimentação", *quando* peço a
     prévia da regra "UBER" → Transporte, *então* ela mostra 14 e até 10 exemplos; *quando* aplico, *então*
     os 14 mudam (versão nova e `TransactionUpdated` cada um) e o orçamento de Transporte reflete a mudança.
@@ -3969,7 +3998,10 @@ Escolhido como próximo épico pelo dono do produto (2026-12-01).
   - *Dado* mais de 5.000 lançamentos a mudar, *quando* aplico, *então* recebo 400
     `category_rule.apply_too_large`.
   - Estimativa: 5 · **Should** · Dependências: CAT-2, CAT-5
-- 🔵 **CAT-7** Criar regra a partir de um lançamento. → SPA.
+- ✅ **CAT-7** Criar regra a partir de um lançamento. → SPA.
+  - Feito assim: depois de salvar a edição de um lançamento com a categoria diferente (pela chave sem maiúsculas e
+    acentos), a aba Lançamentos mostra "criar regra" com a descrição como trecho (editável) e a categoria nova,
+    sem tipo nem conta; "agora não" fecha. O resultado (ou o erro da API, como regra duplicada) aparece em seguida.
   - *Dado* um lançamento "UBER *TRIP 1234" em "Outros", *quando* mudo a categoria para Transporte, *então* a
     SPA oferece "criar regra" com o trecho "UBER *TRIP 1234" (editável) e a categoria Transporte.
   - Estimativa: 2 · **Could** · Dependências: CAT-5

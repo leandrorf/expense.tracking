@@ -3,7 +3,7 @@ import type { Result } from 'axe-core';
 
 // MUI-13: checagem axe nas abas principais, nos dois temas. Falha em violacao "serious" ou "critical";
 // as menores ("minor", "moderate") ficam de fora para nao travar a suite por detalhe.
-const TABS = ['summary', 'forecast', 'transactions', 'recurrences', 'import', 'budgets', 'goals', 'accounts', 'cards', 'accounting'];
+const TABS = ['summary', 'forecast', 'transactions', 'recurrences', 'import', 'categories', 'budgets', 'goals', 'accounts', 'cards', 'accounting'];
 
 /** Lista cada violacao no terminal (regra, impacto e os elementos), para o CI mostrar o motivo. */
 function report(where: string) {
