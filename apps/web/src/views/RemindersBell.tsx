@@ -12,7 +12,14 @@ import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { ApiError } from '../api/client';
-import { remindersApi, type Reminder, type ReminderEmail, type ReminderSettings, type Reminders } from '../api/reminders';
+import {
+  remindersApi,
+  type BudgetAlertMode,
+  type Reminder,
+  type ReminderEmail,
+  type ReminderSettings,
+  type Reminders,
+} from '../api/reminders';
 import { Field, Notice, SelectField, TextAction } from '../ui';
 
 /** `2026-11-23` → `23/11`. */
@@ -341,6 +348,19 @@ export function RemindersBell({ refreshKey, onOpen }: Props) {
                       {emailNotice}
                     </Box>
                   )}
+                  {/* ALR-4 (ADR-0018, decisão 5): e-mail na hora, fora do resumo, quando um orçamento estoura. */}
+                  <SelectField
+                    dataCy="reminders-budget-alerts"
+                    label="Avisar por e-mail na hora"
+                    value={settings.budgetAlerts ?? 'Exceeded'}
+                    disabled={!settings.budgets}
+                    onChange={(v) => setSettings({ ...settings, budgetAlerts: v as BudgetAlertMode })}
+                    options={[
+                      { value: 'Exceeded', label: 'quando um orçamento estourar' },
+                      { value: 'WarningAndExceeded', label: 'na Atenção e quando estourar' },
+                      { value: 'Off', label: 'não avisar na hora' },
+                    ]}
+                  />
                 </Box>
                 <Button type="submit" variant="contained" data-cy="reminders-settings-save" sx={{ alignSelf: 'flex-start', mt: 1 }}>
                   Salvar
