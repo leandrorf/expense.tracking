@@ -62,6 +62,13 @@ export const transactionsApi = {
 
   get: (id: string) => apiFetch<Transaction>(`/api/transactions/${id}`),
 
+  /** HST-3 (ADR-0019): o histórico do lançamento (inclusive excluído), da mudança mais recente para a mais antiga. */
+  history: (id: string) => apiFetch<TransactionHistoryEntry[]>(`/api/transactions/${id}/history`),
+
+  /** HST-6: os excluídos dos últimos `days` dias (padrão 90), só leitura. */
+  deleted: (days?: number) =>
+    apiFetch<DeletedTransaction[]>(`/api/transactions/deleted${days ? `?days=${days}` : ''}`),
+
   /** LNC-5 (ADR-0007): o lançamento inteiro mais a versão lida; 409 se outra aba salvou antes. */
   update: (id: string, input: CreateTransactionInput & { version: number }) =>
     apiFetch<Transaction>(`/api/transactions/${id}`, { method: 'PUT', body: JSON.stringify(input) }),
@@ -87,4 +94,51 @@ interface RecategorizeResult {
   notFound: string[];
   /** A regra de hoje recusa o lançamento (dado antigo). */
   rejected: { id: string; code: string }[];
+}
+
+export type TransactionChangeSource =
+  | 'Manual'
+  | 'Import'
+  | 'Recurrence'
+  | 'BulkRecategorize'
+  | 'CategoryRule'
+  | 'ImportUndo'
+  | 'PairConversion'
+  | 'BeforeHistory';
+
+/** HST-2: o lançamento como a entrada do histórico o guardou. */
+export interface TransactionSnapshot {
+  accountId: string;
+  type: 'Expense' | 'Income';
+  paymentMethod: string;
+  creditCardId: string | null;
+  description: string;
+  category: string;
+  amount: number;
+  currency: string;
+  occurredOn: string;
+  /** Nulo nas entradas reconstruídas do outbox (antes do histórico). */
+  notes: string | null;
+  installments: number;
+}
+
+/** HST-3: uma entrada do histórico; `changes` só na edição, com os valores em texto invariante. */
+export interface TransactionHistoryEntry {
+  version: number;
+  kind: 'Created' | 'Updated' | 'Deleted';
+  source: TransactionChangeSource;
+  sourceDetail: string | null;
+  changedAtUtc: string;
+  changes: { field: string; before: string | null; after: string | null }[];
+  snapshot: TransactionSnapshot;
+}
+
+/** HST-6: um lançamento excluído, com o último retrato e o motivo. */
+export interface DeletedTransaction {
+  transactionId: string;
+  deletedAtUtc: string;
+  source: TransactionChangeSource;
+  sourceDetail: string | null;
+  version: number;
+  snapshot: TransactionSnapshot;
 }
