@@ -28,6 +28,7 @@ import { GoalsView } from './views/GoalsView';
 import { ImportView } from './views/ImportView';
 import { RecurrencesView } from './views/RecurrencesView';
 import { RemindersBell } from './views/RemindersBell';
+import { TaxView } from './views/TaxView';
 import { remindersApi, type Reminder } from './api/reminders';
 
 /** NTF-8: token do link de confirmação do e-mail, guardado até o login terminar. */
@@ -48,7 +49,8 @@ type Tab =
   | 'recurrences'
   | 'import'
   | 'categories'
-  | 'accounting';
+  | 'accounting'
+  | 'tax';
 
 /** Abas na ordem da barra; o `data-cy` de cada uma é `tab-<valor>`. */
 const TABS: { value: Tab; label: string }[] = [
@@ -63,6 +65,7 @@ const TABS: { value: Tab; label: string }[] = [
   { value: 'accounts', label: 'Contas' },
   { value: 'cards', label: 'Cartões' },
   { value: 'accounting', label: 'Contador' },
+  { value: 'tax', label: 'Imposto de renda' },
 ];
 
 /** Tela central (carregando, login): cartão no meio da página. */
@@ -271,6 +274,7 @@ export function App() {
           />
         )}
         {tab === 'accounting' && <AccountingExportView />}
+        {tab === 'tax' && <TaxView />}
       </Box>
     </Box>
   );
