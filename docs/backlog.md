@@ -4478,11 +4478,18 @@ servidor e um testador fez de ponta a ponta login, importação de um extrato re
     lista. No compose, a imagem 1.5.0 e `AUTH_ALLOWED_EMAILS` (vazio por padrão: cadastro aberto); README e
     `.env.example`.
   - Estimativa: 3 · **Must** · Dependências: —
-- 🔵 **BETA-3** Deploy de produção num servidor com domínio e HTTPS.
+- 🟡 **BETA-3** Deploy de produção num servidor com domínio e HTTPS. → [ADR-0028](adr/0028-producao-do-beta.md).
   - Aceite: `docker-compose.prod.yml` com proxy reverso e certificado automático (Let's Encrypt); provedor em
     `Production` com chaves próprias, issuer do domínio e HTTPS obrigatório; CORS, redirect do OAuth e build da SPA
     com o domínio; segredos só no `.env`, sem valor padrão; bancos, Jaeger, Prometheus e Mailpit sem porta para fora;
     sem o usuário demo; roteiro de instalação e de atualização de versão no README.
+  - Feito até aqui: `docker-compose.prod.yml` próprio (não override) com Caddy (`infra/caddy/Caddyfile`, Let's
+    Encrypt, só 80/443 para fora); `APP_DOMAIN` com a SPA e `/api` no gateway, `AUTH_DOMAIN` com o provedor em
+    `Production` (HTTPS obrigatório, `X-Forwarded-*` só da rede do compose, bootstrap de
+    `infra/identity/appsettings.Production.json` sem o demo); serviços chamam o provedor por `https://AUTH_DOMAIN` (alias
+    do Caddy na rede); segredos e testadores com `${VAR:?}` no `.env` (modelo `.env.prod.example`, com `COMPOSE_FILE`);
+    Jaeger e Prometheus só em `127.0.0.1`; roteiro de instalação e atualização no README. **Falta:** a primeira
+    instalação no servidor (espera o servidor e o domínio do dono do produto) e conferir o que o ADR-0028 lista.
   - Estimativa: 8 · **Must** · Dependências: BETA-1, BETA-2
 - 🔵 **BETA-4** E-mail de verdade (SMTP).
   - Aceite: provedor e reporting enviam por um SMTP configurado (redefinição de senha, avisos de MFA e passkey,
