@@ -4395,6 +4395,28 @@ conta, ganhando da pista do memo e do meio do lote; nunca cartão de crédito; l
 
 **Priorização (MoSCoW):** Must = PMR-1 e PMR-2 (4 pts).
 
+## 🟢 EPIC HNM — Histórico que ignora números na descrição  · *Done*
+**Problema:** o histórico de categorias (IMP-6) só casa a descrição exata; "UBER *TRIP 1234" e "UBER *TRIP 9876" são
+estranhas uma para a outra, e cada variação nova chega sem categoria.
+**Objetivo (outcome):** descrições que só mudam nos números herdam a categoria do lançamento parecido mais recente.
+**Rastreabilidade:** IMP-6, ADR-0017 (ordem regra → histórico). Pedido pelo dono do produto junto com os épicos
+restantes (2026-12-02), pelas recomendações.
+
+**Decisões ([ADR-0025](adr/0025-historico-ignora-numeros-na-descricao.md)):** padrão = chave sem dígitos e sem as
+palavras que ficam sem letra, mínimo de 3 letras; gravado no lançamento com backfill na subida; vem depois do histórico
+exato, na importação e na sugestão.
+
+- ✅ **HNM-1** ADR: histórico que ignora números. → [ADR-0025](adr/0025-historico-ignora-numeros-na-descricao.md), Aceita.
+  - Estimativa: 1 · **Must** · Dependências: IMP-6
+- ✅ **HNM-2** Padrão da descrição no histórico (importação e sugestão). → coluna `description_pattern`.
+  - Feito assim: `Transaction.DescriptionPatternOf` e `DescriptionPattern` (criação e edição);
+    `DescriptionPatternBackfill` na subida preenche os antigos; `FindLatestCategoriesByPatternAsync` no repositório;
+    `ImportLine.From` usa o padrão depois do histórico exato e `SuggestCategoryHandler` também. Sem mudança na SPA.
+    Testes de unidade do padrão e de integração (sugestão, importação e backfill).
+  - Estimativa: 3 · **Must** · Dependências: HNM-1
+
+**Priorização (MoSCoW):** Must = HNM-1 e HNM-2 (4 pts).
+
 ## Ideias de produto (fora do escopo atual — backlog de descoberta)
 Não estão no briefing; registrar como épicos candidatos se o PO priorizar.
 - (A exportação contábil virou o épico CTB, em 2026-11-22.)

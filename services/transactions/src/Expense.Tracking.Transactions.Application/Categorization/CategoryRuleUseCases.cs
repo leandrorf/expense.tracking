@@ -178,8 +178,21 @@ public sealed class SuggestCategoryHandler(ICategoryRuleRepository rules, ITrans
 
         var key = Transaction.DescriptionKeyOf(description.Trim());
         var history = await transactions.FindLatestCategoriesAsync(ownerUserId, [key], cancellationToken);
-        return history.TryGetValue(key, out var category)
-            ? new CategorySuggestionDto(category, "history", null, null)
+        if (history.TryGetValue(key, out var category))
+        {
+            return new CategorySuggestionDto(category, "history", null, null);
+        }
+
+        // HNM-2 (ADR-0025): sem a descricao exata, a de um lancamento igual a menos dos numeros.
+        var pattern = Transaction.DescriptionPatternOf(description);
+        if (pattern.Length == 0)
+        {
+            return CategorySuggestionDto.None;
+        }
+
+        var similar = await transactions.FindLatestCategoriesByPatternAsync(ownerUserId, [pattern], cancellationToken);
+        return similar.TryGetValue(pattern, out var found)
+            ? new CategorySuggestionDto(found, "history", null, null)
             : CategorySuggestionDto.None;
     }
 }

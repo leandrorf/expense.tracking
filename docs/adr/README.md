@@ -30,3 +30,4 @@ mudança de decisão vira um novo ADR que substitui o anterior.
 | [0022](0022-verificacao-em-duas-etapas.md) | Verificação em duas etapas (TOTP) no lrf.auth.api, opcional por conta e exigível por app (épico MFA) | Aceito | 2026-12-02 |
 | [0023](0023-restaurar-lancamento-excluido.md) | Restaurar um lançamento excluído pelo último retrato do histórico (épico RST) | Aceito | 2026-12-02 |
 | [0024](0024-regra-define-meio-de-pagamento.md) | A regra de categorização também define o meio de pagamento do extrato de conta (épico PMR) | Aceito | 2026-12-02 |
+| [0025](0025-historico-ignora-numeros-na-descricao.md) | O histórico de categorias ignora os números da descrição (épico HNM) | Aceito | 2026-12-02 |
