@@ -24,6 +24,8 @@ categoria, mesmo com um lançamento igual a menos dos números.
 3. **Ordem na importação:** regra → histórico exato → histórico pelo padrão → encargo do cartão. Entre lançamentos de
    mesmo padrão vale o alterado por último, como no exato.
 4. **Sugestão do lançamento digitado:** a mesma ordem (regra → exato → padrão); a origem continua `history`.
+   Como o padrão casa muito mais descrições, a SPA não aplica a sugestão que chega depois de a pessoa entrar no campo
+   categoria (senão o que ela digita fica colado na sugestão).
 5. **Fora:** semelhança aproximada (distância de edição, palavras em outra ordem) e aprender com as correções da prévia
    além do que já fica gravado nos lançamentos.
 

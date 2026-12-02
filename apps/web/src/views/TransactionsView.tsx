@@ -101,6 +101,9 @@ export function TransactionsView({
   const [suggestedFrom, setSuggestedFrom] = useState<string | null>(null);
   const categoryRef = useRef(category);
   categoryRef.current = category;
+  // HNM (ADR-0025): quem entrou na categoria depois de sair da descricao ja esta escolhendo; a sugestao que chega
+  // depois nao mexe no campo (senao o que a pessoa digita vai colado na sugestao).
+  const categoryTouchedRef = useRef(false);
   // CAT-7: depois de mudar a categoria na edicao, a oferta de criar uma regra com a descricao como trecho.
   const [ruleOffer, setRuleOffer] = useState<{ pattern: string; category: string } | null>(null);
   const [ruleOfferBusy, setRuleOfferBusy] = useState(false);
@@ -313,9 +316,10 @@ export function TransactionsView({
    */
   async function suggestCategory() {
     if (editing || isTransfer || categoryRef.current.trim() || !description.trim() || !accountId) return;
+    categoryTouchedRef.current = false;
     try {
       const suggestion = await categoryRulesApi.suggest(description.trim(), type as 'Expense' | 'Income', accountId);
-      if (!suggestion.category || categoryRef.current.trim()) return;
+      if (!suggestion.category || categoryRef.current.trim() || categoryTouchedRef.current) return;
       setCategory(suggestion.category);
       setSuggestedFrom(suggestion.source === 'rule' ? `pela regra "${suggestion.rulePattern}"` : 'pelo histórico');
     } catch {
@@ -624,7 +628,15 @@ export function TransactionsView({
                 }}
                 required
                 helperText={suggestedFrom ? <span data-cy="tx-category-suggested">{suggestedFrom}</span> : undefined}
-                slotProps={{ htmlInput: { list: 'tx-category-suggestions', autoComplete: 'off' } }}
+                slotProps={{
+                  htmlInput: {
+                    list: 'tx-category-suggestions',
+                    autoComplete: 'off',
+                    onFocus: () => {
+                      categoryTouchedRef.current = true;
+                    },
+                  },
+                }}
               />
             )}
             <CategoryDatalist id="tx-category-suggestions" categories={categories} />
