@@ -19,6 +19,12 @@ const authConfig: AuthConfig = {
   scope: import.meta.env.VITE_SCOPE ?? 'openid profile expenses.read expenses.write offline_access',
 };
 
+/**
+ * MFA-7 (ADR-0022): a tela de seguranca da conta, no provedor (ligar e desligar a verificacao em duas etapas). Abre fora
+ * do app: a sessao do provedor e outra, e a tela nao volta para ca sozinha.
+ */
+export const accountSecurityUrl = () => `${authConfig.authority}/account/security`;
+
 interface TokenSet {
   accessToken: string;
   refreshToken?: string;
