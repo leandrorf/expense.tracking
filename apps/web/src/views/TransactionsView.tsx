@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Checkbox from '@mui/material/Checkbox';
@@ -17,6 +17,7 @@ import { transactionsApi } from '../api/transactions';
 import { TRANSFER_ERRORS, transfersApi, type Transfer, type TransferCandidate } from '../api/transfers';
 import type { Account, CreditCard, PaymentMethod, Transaction } from '../api/types';
 import { CategoryDatalist, useCategorySuggestions } from './useCategorySuggestions';
+import { DeletedTransactions, HistoryPanel, type HistoryLabels } from './TransactionHistory';
 import { DateField, Field, Notice, RowForm, SelectField, TableBox, TextAction } from '../ui';
 import { todayIso } from '../appDate';
 
@@ -106,6 +107,9 @@ export function TransactionsView({
   const [ruleOfferMessage, setRuleOfferMessage] = useState<{ ok: boolean; text: string } | null>(null);
   // ALR-3 (ADR-0018, decisao 2): orcamentos que este gasto deixa em Atencao ou estourados, antes de salvar.
   const [budgetImpacts, setBudgetImpacts] = useState<BudgetImpact[]>([]);
+  // HST-4 (ADR-0019): o lancamento com o historico aberto; e a revisao que recarrega os excluidos.
+  const [historyOf, setHistoryOf] = useState<string | null>(null);
+  const [listRevision, setListRevision] = useState(0);
 
   const requiresCard = useMemo(
     () => paymentMethods.find((m) => m.code === paymentMethod)?.requiresCard ?? false,
@@ -135,6 +139,7 @@ export function TransactionsView({
     ]);
     setTransactions(items);
     setTransfers(moved);
+    setListRevision((r) => r + 1);
     setCandidates(pairs);
     // A selecao so guarda o que continua na lista (filtro trocado, excluido...).
     const visible = new Set(items.map((t) => t.id));
@@ -174,6 +179,16 @@ export function TransactionsView({
       .finally(() => onEditOpened?.());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editId, loading]);
+
+  // HST-4: nomes de contas, cartoes e meios para o historico e os excluidos.
+  const historyLabels: HistoryLabels = {
+    account: (id) => accounts.find((a) => a.id === id)?.name ?? 'conta removida',
+    card: (id) => {
+      const card = cards.find((c) => c.id === id);
+      return card ? `${card.label} •••• ${card.lastFourDigits}` : 'cartão removido';
+    },
+    paymentMethod: (code) => paymentMethods.find((m) => m.code === code)?.name ?? code,
+  };
 
   const canSplit = paymentMethod === 'CreditCard' && type === 'Expense';
   const isTransfer = type === 'Transfer';
@@ -835,12 +850,14 @@ export function TransactionsView({
           </Table>
         </TableBox>
       )}
+      <DeletedTransactions labels={historyLabels} refreshKey={listRevision} />
     </section>
   );
 
   function renderTransactionRow(t: Transaction) {
     return (
-      <TableRow key={t.id} data-cy="tx-row" data-type={t.type} selected={selected.has(t.id)} sx={{ verticalAlign: 'top' }}>
+      <Fragment key={t.id}>
+      <TableRow data-cy="tx-row" data-type={t.type} selected={selected.has(t.id)} sx={{ verticalAlign: 'top' }}>
         <TableCell padding="checkbox">
           <Checkbox
             size="small"
@@ -882,11 +899,22 @@ export function TransactionsView({
               repetir
             </TextAction>
           )}
+          <TextAction data-cy="tx-history" onClick={() => setHistoryOf(historyOf === t.id ? null : t.id)}>
+            {historyOf === t.id ? 'fechar histórico' : 'histórico'}
+          </TextAction>
           <TextAction danger onClick={() => void handleRemove(t.id)}>
             excluir
           </TextAction>
         </TableCell>
       </TableRow>
+      {historyOf === t.id && (
+        <TableRow data-cy="tx-history-panel">
+          <TableCell colSpan={8}>
+            <HistoryPanel transactionId={t.id} labels={historyLabels} />
+          </TableCell>
+        </TableRow>
+      )}
+      </Fragment>
     );
   }
 }
