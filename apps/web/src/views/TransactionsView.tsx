@@ -443,6 +443,8 @@ export function TransactionsView({
     try {
       await transactionsApi.remove(id);
       if (editing?.id === id) cancelEdit();
+      // RST: o painel nao fica "aberto" para um id que saiu da lista (restaurado, ele volta com o mesmo id).
+      if (historyOf === id) setHistoryOf(null);
       await loadTransactions();
     } catch (err) {
       setError(messageOf(err));
