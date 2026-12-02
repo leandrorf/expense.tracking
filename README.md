@@ -109,6 +109,8 @@ node build/smoke-test.mjs
 
 ### Testes EndToEnd (Cypress)
 
+> No CI, o Cypress roda só sob demanda (Actions → E2E → Run workflow) até o fim do projeto. Localmente continua igual.
+
 Testes de ponta a ponta pela UI real da SPA: login OAuth2 + PKCE na tela do IdP (outra
 origem, via `cy.origin`), criação de conta, lançamento de gasto (Pix e cartão de crédito) e
 conferência do consolidado no Resumo, e orçamentos PF e PJ (consumido e status no
@@ -171,8 +173,9 @@ Restaurar um só (`restore.sh transactions`) existe para quem sabe o porquê.
 ou `rclone` diário depois do horário do backup. Guarde também o `.env` (senhas e as chaves do provedor de identidade)
 num lugar seguro: sem as chaves, os dados voltam, mas as sessões e os refresh tokens antigos não.
 
-O CI ensaia a restauração a cada PR (`infra/backup/ci-restore-test.sh`): backup com os dados do Cypress, volumes
-apagados, restauração, as mesmas contagens nos quatro bancos e o login do usuário restaurado.
+O CI ensaia a restauração a cada PR (`infra/backup/ci-restore-test.sh`, job `Backup e restauracao`): dados criados
+pelo smoke test, backup, volumes apagados, restauração, as mesmas contagens nos quatro bancos e o smoke test de novo com
+o usuário restaurado.
 
 ## Identity (lrf.auth.api, repositório próprio)
 
@@ -181,7 +184,8 @@ O provedor de identidade é o [leandrorf/lrf.auth.api](https://github.com/leandr
 audiência. Código, testes, migrations e o contrato OIDC ficam lá. Aqui ele entra pela imagem
 `ghcr.io/leandrorf/lrf.auth.api:<versão>` fixada no `docker-compose.yml`.
 
-Subir a versão é um PR que troca a tag, e o E2E do PR prova a compatibilidade. O Dependabot
+Subir a versão é um PR que troca a tag, e o smoke test do ensaio de backup prova o login e o fluxo pelo gateway (o
+Cypress, só sob demanda, cobre as telas). O Dependabot
 (`.github/dependabot.yml`) abre esse PR sozinho quando sai versão nova da imagem. O
 `expense-identity`, que veio antes (ADR-0003), está arquivado.
 

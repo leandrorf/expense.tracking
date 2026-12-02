@@ -27,8 +27,10 @@ uma migração ruim perdia tudo, inclusive as contas, as senhas, o MFA e as pass
 5. **Restauração por script:** `infra/backup/restore.sh` para os serviços, troca os bancos pelos do backup e sobe os
    serviços de novo. Por padrão restaura os quatro, do mesmo momento, porque o reporting lê o feed do transactions.
    Pede confirmação, porque apaga os dados atuais.
-6. **Ensaio no CI:** o E2E faz um backup com os dados do Cypress, apaga os volumes, restaura e confere as mesmas
-   contagens nos quatro bancos e o login do usuário restaurado. Um backup que não restaura reprova o PR.
+6. **Ensaio no CI:** um job próprio (`backup-restore.yml`) cria dados com o smoke test, faz um backup, apaga os
+   volumes, restaura, confere as mesmas contagens nos quatro bancos e roda o smoke test de novo com o usuário
+   restaurado. Um backup que não restaura reprova o PR. (Antes rodava dentro do E2E com os dados do Cypress; saiu de
+   lá quando o Cypress passou a rodar só sob demanda, em 2026-12-02.)
 7. **Fora:** backup contínuo (binlog e restauração a um instante qualquer), criptografia dos arquivos e envio
    automático para a nuvem.
 

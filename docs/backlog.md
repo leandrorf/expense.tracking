@@ -4466,8 +4466,8 @@ servidor e um testador fez de ponta a ponta login, importação de um extrato re
     `run-once` para um backup na hora); `mysqldump --single-transaction --add-drop-database` de cada banco, gzip, em
     `backups/daily/<data_hora>/` com o marcador `OK`; cópia semanal e retenção 7/4; `backups/last-run` para o
     monitoramento (BETA-7). `infra/backup/restore.sh` para os serviços, troca os bancos e sobe de novo (pede
-    confirmação). O E2E ensaia a restauração com os dados do Cypress e roda o login e um gasto depois. README com a
-    cópia para fora do servidor e o `.env`.
+    confirmação). O job `Backup e restauracao` (`backup-restore.yml`) ensaia a restauração com os dados do smoke test e
+    roda o smoke test de novo depois. README com a cópia para fora do servidor e o `.env`.
   - Estimativa: 5 · **Must** · Dependências: —
 - 🔵 **BETA-2** Cadastro só por convite (`lrf.auth.api` 1.5.0).
   - Aceite: uma lista de e-mails permitidos na configuração; com a lista definida, o cadastro de e-mail fora dela é

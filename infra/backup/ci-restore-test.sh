@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # BETA-1 (ADR-0027): ensaio de restauracao do CI (E2E). NAO rode no servidor: apaga os volumes.
 #
-# Com os dados que o Cypress deixou: faz um backup, conta as linhas, apaga os volumes (docker compose down -v), sobe o
-# stack vazio, restaura com restore.sh e confere que os servicos ficam prontos com as mesmas contagens.
+# Job "Backup e restauracao" (backup-restore.yml), sem Cypress: com o stack no ar, cria dados reais pelo smoke test
+# (build/smoke-test.mjs: login, contas, lancamentos, orcamentos... pelo gateway), faz um backup, conta as linhas, apaga os
+# volumes (docker compose down -v), sobe o stack vazio, restaura com restore.sh, confere as mesmas contagens e roda o
+# smoke test de novo: o usuario demo restaurado entra e lanca pelo gateway.
 set -euo pipefail
 
 # GITHUB_ACTIONS (e nao CI): o cypress-io/github-action exporta CI=1 para os passos seguintes, e o runner sempre
@@ -47,12 +49,16 @@ wait_ready() {
   wait_for "web" "http://localhost:5173"
 }
 
+echo "== Stack no ar e dados pelo smoke test"
+wait_ready
+node build/smoke-test.mjs
+
 echo "== Backup"
 docker compose run --rm backup run-once
 before="$(snapshot)"
 echo "$before"
 if grep -q "transactions.transactions=0$" <<<"$before"; then
-  echo "::error::o Cypress deveria ter deixado lancamentos para o ensaio"
+  echo "::error::o smoke test deveria ter deixado lancamentos para o ensaio"
   exit 1
 fi
 
@@ -78,3 +84,6 @@ if [ "$after" != "$before" ]; then
   exit 1
 fi
 echo "Restauracao conferida: mesmas contagens nos quatro bancos."
+
+echo "== Smoke test sobre os dados restaurados"
+node build/smoke-test.mjs
