@@ -78,8 +78,8 @@ gastos e de economia, ADR-0013), **MUI** (interface com Material UI, ADR-0014) e
 transferência entre contas** (ADR-0016). Também concluídos: **CAT — regras de
 categorização automática** (ADR-0017), **ALR — aviso ativo de orçamento
 estourado** (ADR-0018), **HST — histórico de edição dos lançamentos** (ADR-0019), **IRF — exportação PF para o imposto de
-renda** (ADR-0020) e **CTG — renomear ou juntar categorias** (ADR-0021). Em andamento: **MFA — verificação em duas
-etapas** no `lrf.auth.api` (ADR-0022).
+renda** (ADR-0020) e **CTG — renomear ou juntar categorias** (ADR-0021). Também concluído: **MFA — verificação em
+duas etapas** no `lrf.auth.api` (ADR-0022, imagem 1.3.0).
 
 ---
 

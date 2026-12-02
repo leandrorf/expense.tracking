@@ -4291,7 +4291,7 @@ cadastro de categorias.
 - **Duas chamadas não atômicas:** idempotentes, e a tela oferece "tentar de novo".
 - **Muitos eventos de uma vez:** limite de 5.000 lançamentos por rename.
 
-## 🟡 EPIC MFA — Verificação em duas etapas no lrf.auth.api  · *In Progress*
+## 🟢 EPIC MFA — Verificação em duas etapas no lrf.auth.api  · *Done*
 **Problema:** o app guarda extratos, saldos, CNPJ, o relatório do IR e um e-mail com avisos financeiros, tudo protegido
 só pela senha. Um vazamento ou uma senha reaproveitada abre tudo.
 **Objetivo (outcome):** quem quiser liga, no provedor, um segundo fator (código de app autenticador), e então uma senha
@@ -4331,10 +4331,11 @@ expense.tracking passam com a imagem nova.
   - Estimativa: 2 · **Should** · Dependências: MFA-4
 - ✅ **MFA-6** Avisos e administração. → e-mails e `DELETE /admin/users/{id}/mfa`.
   - Estimativa: 2 · **Should** · Dependências: MFA-3
-- 🔵 **MFA-7** Imagem 1.3.0 e link "Segurança". → tag `v1.3.0` do lrf.auth.api, compose e cabeçalho da SPA.
-  - Feito até aqui: o link "Segurança" no cabeçalho abre `/account/security` do provedor em outra aba; E2E
-    `account-security.cy.ts` confere o link e a tela (o demo continua sem MFA). Falta a tag `v1.3.0` e a versão no
-    compose.
+- ✅ **MFA-7** Imagem 1.3.0 e link "Segurança". → tag `v1.3.0` do lrf.auth.api, compose e cabeçalho da SPA.
+  - Feito assim: o lrf.auth.api foi mergeado ([#28](https://github.com/leandrorf/lrf.auth.api/pull/28)) e marcado
+    `v1.3.0`, que publica a imagem; o compose usa `ghcr.io/leandrorf/lrf.auth.api:1.3.0`. O link "Segurança" no
+    cabeçalho abre `/account/security` do provedor em outra aba; E2E `account-security.cy.ts` confere o link e a tela
+    (o demo continua sem MFA). O expense.tracking não exige o segundo fator (`RequireMfa` desligado).
   - Estimativa: 2 · **Must** · Dependências: MFA-3
 - ✅ **MFA-8** Exigir por app. → `RequireMfa` no cadastro (admin e bootstrap).
   - Feito assim: guardado nas propriedades da aplicação do OpenIddict; o `/oauth/authorize` recusa com a tela "ligue a
