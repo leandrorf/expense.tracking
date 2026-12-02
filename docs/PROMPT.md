@@ -119,3 +119,4 @@ documento** como fonte de requisito e delegam execução técnica aos agents esp
 | 2026-12-02 | Épico CTG concluído (CTG-1 a CTG-6): renomear ou juntar categorias em lançamentos, recorrências, regras, plano de contas, orçamentos e associações do IR, com prévia e "Categorias em uso" na aba Categorias. | épico CTG |
 | 2026-12-02 | Épico MFA: verificação em duas etapas (TOTP) no `lrf.auth.api` ([PR #28](https://github.com/leandrorf/lrf.auth.api/pull/28)), opcional por conta e exigível por app; link "Segurança" na SPA. | épico MFA |
 | 2026-12-02 | Épico RST concluído: restaurar um lançamento excluído pela lista de excluídos, com o mesmo id e o histórico inteiro (ADR-0023). | épico RST |
+| 2026-12-02 | Épico PMR concluído: a regra de categorização pode definir também o meio de pagamento das linhas do extrato de conta (ADR-0024). | épico PMR |

@@ -18,7 +18,7 @@ import {
   type RuleType,
 } from '../api/categoryRules';
 import { ApiError } from '../api/client';
-import type { Account } from '../api/types';
+import type { Account, PaymentMethod } from '../api/types';
 import { Field, Notice, SelectField, TableBox, TextAction } from '../ui';
 import { CategoryDatalist, useCategorySuggestions } from './useCategorySuggestions';
 import { CategoriesInUse } from './CategoriesInUse';
@@ -44,7 +44,7 @@ function messageOf(err: unknown): string {
   return err instanceof Error ? err.message : 'Erro inesperado.';
 }
 
-const EMPTY: CategoryRuleInput = { pattern: '', category: '', type: null, accountId: null };
+const EMPTY: CategoryRuleInput = { pattern: '', category: '', type: null, accountId: null, paymentMethod: null };
 
 /**
  * CAT-5 (ADR-0017, decisão 8): regras de categorização. "A descrição contém o trecho → categoria", com tipo e conta
@@ -54,6 +54,8 @@ const EMPTY: CategoryRuleInput = { pattern: '', category: '', type: null, accoun
 export function CategoriesView() {
   const [rules, setRules] = useState<CategoryRule[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
+  // PMR-2: meios de extrato de conta (sem cartão de crédito) para a regra.
+  const [methods, setMethods] = useState<PaymentMethod[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const { categories, remember } = useCategorySuggestions();
@@ -82,7 +84,13 @@ export function CategoriesView() {
       .list()
       .then(setAccounts)
       .catch(() => setAccounts([]));
+    accountsApi
+      .paymentMethods()
+      .then((list) => setMethods(list.filter((m) => m.code !== 'CreditCard')))
+      .catch(() => setMethods([]));
   }, []);
+
+  const methodName = (code: string | null | undefined) => (code ? (methods.find((m) => m.code === code)?.name ?? code) : '—');
 
   const accountName = (id: string | null) => (id ? (accounts.find((a) => a.id === id)?.name ?? 'conta removida') : 'Todas');
   // Na edição, a conta atual continua na lista mesmo se foi desativada depois.
@@ -90,7 +98,13 @@ export function CategoriesView() {
 
   function startEdit(rule: CategoryRule) {
     setEditingId(rule.id);
-    setForm({ pattern: rule.pattern, category: rule.category, type: rule.type, accountId: rule.accountId });
+    setForm({
+      pattern: rule.pattern,
+      category: rule.category,
+      type: rule.type,
+      accountId: rule.accountId,
+      paymentMethod: rule.paymentMethod ?? null,
+    });
     setFormError(null);
     setNotice(null);
   }
@@ -197,6 +211,14 @@ export function CategoriesView() {
           onChange={(v) => setForm({ ...form, accountId: v || null })}
           options={[{ value: '', label: 'Todas as contas' }, ...accountOptions.map((a) => ({ value: a.id, label: a.name }))]}
         />
+        <SelectField
+          dataCy="rule-payment-method"
+          label="Meio no extrato"
+          title="Na importação de extrato de conta, a linha também recebe este meio de pagamento"
+          value={form.paymentMethod ?? ''}
+          onChange={(v) => setForm({ ...form, paymentMethod: v || null })}
+          options={[{ value: '', label: 'Não mudar' }, ...methods.map((m) => ({ value: m.code, label: m.name }))]}
+        />
         <Button data-cy="rule-submit" variant="contained" type="submit" disabled={submitting} sx={{ height: 40 }}>
           {submitting ? 'Salvando…' : editingId ? 'Salvar regra' : 'Adicionar regra'}
         </Button>
@@ -236,6 +258,7 @@ export function CategoriesView() {
                 <TableCell>A descrição contém</TableCell>
                 <TableCell>Tipo</TableCell>
                 <TableCell>Conta</TableCell>
+                <TableCell>Meio</TableCell>
                 <TableCell>Categoria</TableCell>
                 <TableCell align="right">Ações</TableCell>
               </TableRow>
@@ -246,6 +269,7 @@ export function CategoriesView() {
                   key={rule.id}
                   rule={rule}
                   accountName={accountName(rule.accountId)}
+                  methodName={methodName(rule.paymentMethod)}
                   accountLabel={accountName}
                   onEdit={() => startEdit(rule)}
                   onDelete={() => void handleDelete(rule)}
@@ -271,6 +295,7 @@ export function CategoriesView() {
 function RuleRow({
   rule,
   accountName,
+  methodName,
   accountLabel,
   onEdit,
   onDelete,
@@ -278,6 +303,7 @@ function RuleRow({
 }: {
   rule: CategoryRule;
   accountName: string;
+  methodName: string;
   accountLabel: (id: string | null) => string;
   onEdit: () => void;
   onDelete: () => void;
@@ -321,6 +347,7 @@ function RuleRow({
         </TableCell>
         <TableCell>{rule.type ? TYPE_LABEL[rule.type] : 'Os dois'}</TableCell>
         <TableCell>{accountName}</TableCell>
+        <TableCell data-cy="rule-row-method">{methodName}</TableCell>
         <TableCell data-cy="rule-row-category">{rule.category}</TableCell>
         <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
           <TextAction data-cy="rule-preview" disabled={busy} onClick={() => void openPreview()}>
@@ -336,7 +363,7 @@ function RuleRow({
       </TableRow>
       {(preview || error) && (
         <TableRow data-cy="rule-preview-panel">
-          <TableCell colSpan={5}>
+          <TableCell colSpan={6}>
             {error && (
               <Notice severity="error" role="alert" dataCy="rule-preview-error">
                 {error}

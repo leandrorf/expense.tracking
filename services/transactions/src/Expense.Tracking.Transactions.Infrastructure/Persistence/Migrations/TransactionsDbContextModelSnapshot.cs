@@ -210,6 +210,11 @@ namespace Expense.Tracking.Transactions.Infrastructure.Persistence.Migrations
                         .HasColumnType("varchar(60)")
                         .HasColumnName("pattern_key");
 
+                    b.Property<string>("PaymentMethod")
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)")
+                        .HasColumnName("payment_method");
+
                     b.Property<string>("Type")
                         .HasMaxLength(20)
                         .HasColumnType("varchar(20)")

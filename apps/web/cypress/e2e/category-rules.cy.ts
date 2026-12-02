@@ -55,8 +55,12 @@ describe('Regras de categorizacao', () => {
     cy.get('[data-cy=tab-categories]').click();
     cy.get('[data-cy=rule-pattern]').type(pattern.toLowerCase());
     cy.get('[data-cy=rule-category]').type(category);
+    // PMR (ADR-0024): a regra tambem define o meio da linha do extrato de conta.
+    cy.get('[data-cy=rule-payment-method]').select('Boleto');
     cy.get('[data-cy=rule-submit]').click();
     ruleRow(pattern.toLowerCase()).find('[data-cy=rule-row-category]').should('have.text', category);
+    ruleRow(pattern.toLowerCase()).find('[data-cy=rule-row-method]').should('contain', 'Boleto');
+    cy.get('[data-cy=rule-payment-method]').select('');
     cy.get('[data-cy=rule-pattern]').type(pattern);
     cy.get('[data-cy=rule-category]').type('Outra');
     cy.get('[data-cy=rule-submit]').click();
@@ -86,6 +90,7 @@ describe('Regras de categorizacao', () => {
     cy.get('[data-cy=import-submit]').click();
     cy.get('[data-cy=import-row]').eq(0).find('[data-cy=import-row-category]').should('have.value', category);
     cy.get('[data-cy=import-row]').eq(0).find('[data-cy=import-row-category-rule]').should('contain', pattern.toLowerCase());
+    cy.get('[data-cy=import-row]').eq(0).find('[data-cy=import-row-method]').should('have.value', 'Boleto');
     cy.get('[data-cy=import-cancel]').click();
 
     // 5) Aplicar aos existentes: so o antigo muda.

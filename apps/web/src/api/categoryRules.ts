@@ -11,6 +11,8 @@ export interface CategoryRule {
   type: RuleType | null;
   /** `null` = qualquer conta. */
   accountId: string | null;
+  /** PMR-2 (ADR-0024): meio que a linha do extrato de conta recebe; `null` = nenhum. */
+  paymentMethod?: string | null;
   createdAtUtc: string;
   updatedAtUtc: string;
 }
@@ -20,6 +22,7 @@ export interface CategoryRuleInput {
   category: string;
   type: RuleType | null;
   accountId: string | null;
+  paymentMethod?: string | null;
 }
 
 /** CAT-4: categoria sugerida para o lançamento manual; tudo nulo sem sugestão. */
@@ -86,6 +89,7 @@ export const CATEGORY_RULE_ERRORS: Record<string, string> = {
   'category_rule.not_found': 'Esta regra já tinha sido excluída. A lista foi recarregada.',
   'category_rule.account_invalid': 'A conta da regra precisa estar ativa.',
   'category_rule.account_not_found': 'Conta não encontrada.',
+  'category_rule.payment_method_invalid': 'Escolha um meio de extrato de conta (cartão de crédito não vale).',
   'category_rule.apply_too_large':
     'A regra mudaria mais de 5.000 lançamentos. Restrinja por tipo ou conta antes de aplicar.',
   'transaction.concurrency_conflict': 'Algum lançamento mudou enquanto a regra era aplicada. Tente de novo.',

@@ -784,6 +784,11 @@ public sealed class ImportLine
             line.Category = rule.Category;
             line.CategoryRuleId = rule.Id;
             line.CategoryRulePattern = rule.Pattern;
+            // PMR-2 (ADR-0024): no extrato de conta, o meio da regra ganha da pista do memo e do meio do lote.
+            if (kind == StatementKind.BankAccount && rule.PaymentMethod is { } method)
+            {
+                line.PaymentMethod = method;
+            }
         }
         else if (line.CanBeIncluded &&
             categoryHistory.TryGetValue(Transaction.DescriptionKeyOf(line.Description), out var category))

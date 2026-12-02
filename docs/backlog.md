@@ -4374,6 +4374,27 @@ excluídos.
 
 **Priorização (MoSCoW):** Must = RST-1 e RST-2 (4 pts).
 
+## 🟢 EPIC PMR — Regra que define o meio de pagamento  · *Done*
+**Problema:** a regra de categorização (CAT) dá só a categoria; no extrato de conta, quando o memo não indica o meio
+(débito automático, boleto sem a palavra), a mesma correção de meio volta a cada importação.
+**Objetivo (outcome):** a regra pode dizer também o meio, e a linha do extrato de conta já chega com ele.
+**Rastreabilidade:** ADR-0017 (regras). Pedido pelo dono do produto junto com os épicos restantes (2026-12-02), pelas
+recomendações.
+
+**Decisões ([ADR-0024](adr/0024-regra-define-meio-de-pagamento.md)):** campo opcional na regra; só no extrato de
+conta, ganhando da pista do memo e do meio do lote; nunca cartão de crédito; lançamento digitado não muda.
+
+- ✅ **PMR-1** ADR: a regra define o meio. → [ADR-0024](adr/0024-regra-define-meio-de-pagamento.md), Aceita.
+  - Estimativa: 1 · **Must** · Dependências: CAT
+- ✅ **PMR-2** Meio na regra (API, importação e SPA). → `paymentMethod` em `/transactions/category-rules`.
+  - Feito assim: `CategoryRule.PaymentMethod` (coluna `payment_method`), validado contra cartão de crédito
+    (400 `category_rule.payment_method_invalid`); `ImportLine.From` aplica o meio da regra nas linhas de extrato de
+    conta; renomear categoria mantém o meio. Na SPA, "Meio no extrato" no formulário e a coluna "Meio". Testes de
+    integração; o E2E `category-rules.cy.ts` cria a regra com Boleto e confere o meio da linha importada.
+  - Estimativa: 3 · **Must** · Dependências: PMR-1
+
+**Priorização (MoSCoW):** Must = PMR-1 e PMR-2 (4 pts).
+
 ## Ideias de produto (fora do escopo atual — backlog de descoberta)
 Não estão no briefing; registrar como épicos candidatos se o PO priorizar.
 - (A exportação contábil virou o épico CTB, em 2026-11-22.)
