@@ -39,6 +39,10 @@ Pipeline de CI do expense.tracking no GitHub Actions. Épico **CI** do backlog
 - **Credenciais:** o bootstrap declarativo do `lrf.auth.api`
   (`infra/identity/appsettings.Development.json`) cria o usuário demo
   (`demo@expense.local` / `Password123!`), que é o default dos specs.
+- **Ensaio de restauração (BETA-1, ADR-0027):** depois do Cypress, `infra/backup/ci-restore-test.sh` faz um backup
+  com os dados que os specs deixaram, apaga os volumes, sobe o stack vazio, restaura com `infra/backup/restore.sh` e
+  confere as mesmas contagens nos quatro bancos; depois roda `auth-and-expense.cy.ts` de novo, com o usuário demo
+  restaurado. Um backup que não restaura reprova o PR.
 - **Em falha:** publica screenshots do Cypress e despeja `docker compose logs`.
 - **Sempre:** derruba o stack (`docker compose down -v`).
 

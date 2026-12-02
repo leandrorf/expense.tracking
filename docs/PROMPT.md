@@ -123,3 +123,4 @@ documento** como fonte de requisito e delegam execução técnica aos agents esp
 | 2026-12-02 | Épico HNM concluído: o histórico de categorias casa descrições iguais a menos dos números, na importação e na sugestão (ADR-0025). | épico HNM |
 | 2026-12-02 | Épico PKY concluído: passkeys no `lrf.auth.api` para entrar sem senha, valendo como MFA (ADR-0026, imagem 1.4.0). | épico PKY |
 | 2026-12-02 | Escopo do beta fechado (épico BETA): servidor com domínio e HTTPS, dados reais, 2 a 10 testadores convidados; backup, cadastro por convite, deploy de produção, SMTP e guia do testador. | épico BETA |
+| 2026-12-02 | BETA-1 concluído: backup diário dos quatro bancos, restauração por script e ensaio de restauração no E2E (ADR-0027). | BETA-1 |

@@ -141,6 +141,39 @@ cd apps/web && npm run e2e:clean        # zera e roda a suíte inteira
 Só mexe no usuário demo (`DEMO_EMAIL` muda o e-mail) e só no stack local via `docker exec`; o CI
 não precisa, porque sobe o stack do zero e o derruba com `down -v`.
 
+## Backup e restauração
+
+O serviço `backup` do compose ([ADR-0027](docs/adr/0027-backup-dos-bancos.md)) faz um dump diário dos quatro bancos
+(identidade, accounts, transactions e reporting) na pasta `./backups` do servidor, fora dos volumes do Docker:
+`backups/daily/<data_hora>/<banco>.sql.gz`, com o arquivo `OK` quando os quatro deram certo. Ficam os 7 diários e os
+4 semanais (cópia do domingo) mais recentes; `backups/last-run` diz a última execução e o resultado.
+
+| Variável | Padrão | O que faz |
+|---|---|---|
+| `BACKUP_DIR` | `./backups` | Pasta do servidor onde os backups ficam. |
+| `BACKUP_TIME` | `03:00` | Horário diário, no fuso `APP_TIME_ZONE`. |
+| `BACKUP_KEEP_DAILY` / `BACKUP_KEEP_WEEKLY` | `7` / `4` | Quantos diários e semanais ficam. |
+| `BACKUP_WEEKLY_DAY` | `7` | Dia da cópia semanal (1 = segunda ... 7 = domingo). |
+
+```bash
+docker compose run --rm backup run-once     # um backup agora (antes de atualizar a versão, por exemplo)
+docker compose logs backup                  # o que cada execução fez
+infra/backup/restore.sh                     # restaura o backup diário completo mais recente (pede confirmação)
+infra/backup/restore.sh --from backups/weekly/2026-12-06_030000   # um backup escolhido
+```
+
+A restauração para os serviços, **troca os bancos inteiros** pelos do backup e sobe os serviços de novo. Restaure os
+quatro juntos: o reporting lê o feed do transactions, e bancos de momentos diferentes deixam o resumo fora de passo.
+Restaurar um só (`restore.sh transactions`) existe para quem sabe o porquê.
+
+**Fora do servidor:** o backup na mesma máquina não protege de perder a máquina. Copie `backups/` para outro lugar
+(outro disco, outro servidor, armazenamento na nuvem) com a ferramenta de sua preferência, por exemplo um `rsync`
+ou `rclone` diário depois do horário do backup. Guarde também o `.env` (senhas e as chaves do provedor de identidade)
+num lugar seguro: sem as chaves, os dados voltam, mas as sessões e os refresh tokens antigos não.
+
+O CI ensaia a restauração a cada PR (`infra/backup/ci-restore-test.sh`): backup com os dados do Cypress, volumes
+apagados, restauração, as mesmas contagens nos quatro bancos e o login do usuário restaurado.
+
 ## Identity (lrf.auth.api, repositório próprio)
 
 O provedor de identidade é o [leandrorf/lrf.auth.api](https://github.com/leandrorf/lrf.auth.api)
