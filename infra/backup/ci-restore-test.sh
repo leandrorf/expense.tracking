@@ -5,8 +5,10 @@
 # stack vazio, restaura com restore.sh e confere que os servicos ficam prontos com as mesmas contagens.
 set -euo pipefail
 
-if [ "${CI:-}" != "true" ]; then
-  echo "ci-restore-test.sh apaga os volumes do compose; so roda no CI (CI=true)." >&2
+# GITHUB_ACTIONS (e nao CI): o cypress-io/github-action exporta CI=1 para os passos seguintes, e o runner sempre
+# define GITHUB_ACTIONS=true.
+if [ "${GITHUB_ACTIONS:-}" != "true" ]; then
+  echo "ci-restore-test.sh apaga os volumes do compose; so roda no GitHub Actions (GITHUB_ACTIONS=true)." >&2
   exit 2
 fi
 
@@ -40,6 +42,7 @@ wait_ready() {
   wait_for "identity" "http://localhost:5080/.well-known/openid-configuration"
   wait_for "accounts" "http://localhost:5090/health/ready"
   wait_for "transactions" "http://localhost:5100/health/ready"
+  wait_for "reporting" "http://localhost:5110/health/ready"
   wait_for "gateway" "http://localhost:8080/health/ready"
   wait_for "web" "http://localhost:5173"
 }
