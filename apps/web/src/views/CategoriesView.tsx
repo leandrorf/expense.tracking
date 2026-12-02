@@ -21,6 +21,7 @@ import { ApiError } from '../api/client';
 import type { Account } from '../api/types';
 import { Field, Notice, SelectField, TableBox, TextAction } from '../ui';
 import { CategoryDatalist, useCategorySuggestions } from './useCategorySuggestions';
+import { CategoriesInUse } from './CategoriesInUse';
 
 const FORM_SX = {
   display: 'flex',
@@ -261,6 +262,8 @@ export function CategoriesView() {
           </Table>
         </TableBox>
       )}
+
+      <CategoriesInUse />
     </section>
   );
 }

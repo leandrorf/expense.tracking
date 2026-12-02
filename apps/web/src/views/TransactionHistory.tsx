@@ -45,6 +45,7 @@ const SOURCE_LABELS: Record<TransactionChangeSource, string> = {
   ImportUndo: 'ao desfazer a importação',
   PairConversion: 'ao converter o par em transferência',
   BeforeHistory: 'antes do histórico',
+  CategoryRename: 'ao renomear a categoria',
 };
 
 const KIND_LABELS = {
@@ -90,6 +91,7 @@ function valueLabel(field: string, value: string | null, currency: string, label
 function sourceLabel(source: TransactionChangeSource, detail: string | null): string {
   if (source === 'CategoryRule' && detail) return `pela regra "${detail}"`;
   if (source === 'Recurrence' && detail) return `pela recorrência ${detail}`;
+  if (source === 'CategoryRename' && detail) return `ao renomear a categoria (${detail})`;
   return SOURCE_LABELS[source] ?? source;
 }
 

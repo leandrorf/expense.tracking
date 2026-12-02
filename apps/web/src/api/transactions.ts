@@ -104,7 +104,8 @@ export type TransactionChangeSource =
   | 'CategoryRule'
   | 'ImportUndo'
   | 'PairConversion'
-  | 'BeforeHistory';
+  | 'BeforeHistory'
+  | 'CategoryRename';
 
 /** HST-2: o lançamento como a entrada do histórico o guardou. */
 export interface TransactionSnapshot {
