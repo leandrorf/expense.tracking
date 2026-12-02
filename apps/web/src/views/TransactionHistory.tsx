@@ -14,7 +14,17 @@ import {
   type TransactionHistoryEntry,
   type TransactionSnapshot,
 } from '../api/transactions';
+import { ApiError } from '../api/client';
 import { Notice, TableBox } from '../ui';
+
+/** RST-2: mensagens dos erros da restauração. */
+const RESTORE_ERRORS: Record<string, string> = {
+  'transaction.not_deleted': 'Este lançamento já foi restaurado.',
+  'transaction.restore_converted':
+    'Este lançamento virou parte de uma transferência. Para tê-lo de volta, exclua a transferência e lance de novo.',
+  'account.not_found': 'A conta deste lançamento não existe mais.',
+  'card.not_found': 'O cartão deste lançamento não existe mais.',
+};
 
 /** Nomes que a tela usa para contas, cartões e meios de pagamento. */
 export interface HistoryLabels {
@@ -46,6 +56,7 @@ const SOURCE_LABELS: Record<TransactionChangeSource, string> = {
   PairConversion: 'ao converter o par em transferência',
   BeforeHistory: 'antes do histórico',
   CategoryRename: 'ao renomear a categoria',
+  Restore: 'ao restaurar',
 };
 
 const KIND_LABELS = {
@@ -164,12 +175,43 @@ export function HistoryPanel({ transactionId, labels }: { transactionId: string;
   );
 }
 
-/** HST-6 (ADR-0019, decisão 7): os excluídos dos últimos 90 dias, só leitura, com o motivo e o histórico. */
-export function DeletedTransactions({ labels, refreshKey }: { labels: HistoryLabels; refreshKey: number }) {
+/**
+ * HST-6 (ADR-0019, decisão 7): os excluídos dos últimos 90 dias, com o motivo e o histórico. RST-2 (ADR-0023): cada um
+ * pode ser restaurado.
+ */
+export function DeletedTransactions({
+  labels,
+  refreshKey,
+  onRestored,
+}: {
+  labels: HistoryLabels;
+  refreshKey: number;
+  onRestored?: () => void;
+}) {
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<DeletedTransaction[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [historyOf, setHistoryOf] = useState<string | null>(null);
+  const [restoring, setRestoring] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
+
+  async function restore(d: DeletedTransaction) {
+    setRestoring(d.transactionId);
+    setNotice(null);
+    try {
+      await transactionsApi.restore(d.transactionId);
+      setItems((current) => current?.filter((i) => i.transactionId !== d.transactionId) ?? null);
+      setNotice({ ok: true, text: `"${d.snapshot.description}" voltou para a lista de lançamentos.` });
+      onRestored?.();
+    } catch (err) {
+      setNotice({
+        ok: false,
+        text: err instanceof ApiError ? (RESTORE_ERRORS[err.code] ?? err.message) : err instanceof Error ? err.message : 'Erro inesperado.',
+      });
+    } finally {
+      setRestoring(null);
+    }
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -192,6 +234,11 @@ export function DeletedTransactions({ labels, refreshKey }: { labels: HistoryLab
       {open && (
         <Box data-cy="tx-deleted" sx={{ mt: 1.5 }}>
           {error && <Notice severity="error">{error}</Notice>}
+          {notice && (
+            <Notice severity={notice.ok ? 'success' : 'error'} dataCy="tx-restore-result" onClose={() => setNotice(null)}>
+              {notice.text}
+            </Notice>
+          )}
           {items === null && !error && <Typography color="text.secondary">Carregando…</Typography>}
           {items?.length === 0 && (
             <Typography color="text.secondary" data-cy="tx-deleted-empty">
@@ -218,6 +265,8 @@ export function DeletedTransactions({ labels, refreshKey }: { labels: HistoryLab
                       labels={labels}
                       showHistory={historyOf === d.transactionId}
                       onToggleHistory={() => setHistoryOf(historyOf === d.transactionId ? null : d.transactionId)}
+                      restoring={restoring === d.transactionId}
+                      onRestore={() => void restore(d)}
                     />
                   ))}
                 </TableBody>
@@ -235,11 +284,15 @@ function DeletedRow({
   labels,
   showHistory,
   onToggleHistory,
+  restoring,
+  onRestore,
 }: {
   item: DeletedTransaction;
   labels: HistoryLabels;
   showHistory: boolean;
   onToggleHistory: () => void;
+  restoring: boolean;
+  onRestore: () => void;
 }) {
   return (
     <>
@@ -249,6 +302,9 @@ function DeletedRow({
         <TableCell>{labels.account(d.snapshot.accountId)}</TableCell>
         <TableCell>{sourceLabel(d.source, d.sourceDetail)}</TableCell>
         <TableCell align="right">
+          <Button size="small" data-cy="tx-deleted-restore" disabled={restoring} onClick={onRestore}>
+            {restoring ? 'restaurando…' : 'restaurar'}
+          </Button>
           <Button size="small" data-cy="tx-deleted-history" onClick={onToggleHistory}>
             {showHistory ? 'fechar' : 'histórico'}
           </Button>

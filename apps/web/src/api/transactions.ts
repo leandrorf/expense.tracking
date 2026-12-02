@@ -65,7 +65,10 @@ export const transactionsApi = {
   /** HST-3 (ADR-0019): o histórico do lançamento (inclusive excluído), da mudança mais recente para a mais antiga. */
   history: (id: string) => apiFetch<TransactionHistoryEntry[]>(`/api/transactions/${id}/history`),
 
-  /** HST-6: os excluídos dos últimos `days` dias (padrão 90), só leitura. */
+  /** RST-2 (ADR-0023): traz de volta um lançamento excluído, com o mesmo id. */
+  restore: (id: string) => apiFetch<Transaction>(`/api/transactions/${id}/restore`, { method: 'POST' }),
+
+  /** HST-6: os excluídos dos últimos `days` dias (padrão 90). */
   deleted: (days?: number) =>
     apiFetch<DeletedTransaction[]>(`/api/transactions/deleted${days ? `?days=${days}` : ''}`),
 
@@ -105,7 +108,8 @@ export type TransactionChangeSource =
   | 'ImportUndo'
   | 'PairConversion'
   | 'BeforeHistory'
-  | 'CategoryRename';
+  | 'CategoryRename'
+  | 'Restore';
 
 /** HST-2: o lançamento como a entrada do histórico o guardou. */
 export interface TransactionSnapshot {
