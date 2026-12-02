@@ -190,6 +190,33 @@ public sealed class Transaction
     }
 
     /// <summary>
+    /// RST-2 (ADR-0023, decisoes 1 e 2): o lancamento excluido de volta, com o mesmo id (o historico continua o mesmo) e
+    /// os campos do ultimo retrato, validados de novo pelas regras de hoje. A versao continua de onde parou. Volta como
+    /// lancamento digitado: sem chave externa, lote nem vinculo com recorrencia.
+    /// </summary>
+    public static Result<Transaction> Restore(
+        Guid id, Guid ownerUserId, Guid accountId, string type, string paymentMethod, Guid? creditCardId, string description,
+        string category, decimal amount, string currency, DateOnly occurredOn, string? notes, int installments, int lastVersion,
+        DateTimeOffset nowUtc)
+    {
+        if (!Enum.TryParse<TransactionType>(type, out var parsedType) || !Enum.TryParse<PaymentMethod>(paymentMethod, out var parsedMethod))
+        {
+            return Result.Failure<Transaction>(Error.Validation("transaction.restore_invalid", "O lancamento excluido nao pode ser restaurado."));
+        }
+
+        var created = Create(ownerUserId, accountId, parsedType, parsedMethod, creditCardId, description, category, amount, currency,
+            occurredOn, notes, nowUtc, installments);
+        if (created.IsFailure)
+        {
+            return created;
+        }
+
+        created.Value.Id = id;
+        created.Value.Version = lastVersion + 1;
+        return created;
+    }
+
+    /// <summary>
     /// IMP-5: lancamento criado pela confirmacao de uma importacao, com a chave externa (unica por
     /// dono e conta) e o lote de origem. Mesmas regras de <see cref="Create"/>.
     /// </summary>

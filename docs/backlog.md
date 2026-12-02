@@ -4350,6 +4350,30 @@ expense.tracking passam com a imagem nova.
 - **Perda do celular e dos códigos:** só a administração resolve (`DELETE /admin/users/{id}/mfa`).
 - **Dois repositórios:** o expense.tracking só sobe a imagem depois da tag `v1.3.0`.
 
+## 🟢 EPIC RST — Restaurar lançamento excluído  · *Done*
+**Problema:** a exclusão é física; o histórico (HST) guarda o último retrato e lista os excluídos, mas só para ler: quem
+excluiu por engano lança de novo à mão.
+**Objetivo (outcome):** um clique em "restaurar" traz o lançamento de volta, com o mesmo id e o histórico inteiro.
+**Rastreabilidade:** ADR-0019 ("restaurar um excluído" ficou fora do HST). Pedido pelo dono do produto junto com os
+épicos restantes (2026-12-02), pelas recomendações.
+
+**Decisões ([ADR-0023](adr/0023-restaurar-lancamento-excluido.md)):** mesmo id e último retrato, versão seguinte;
+volta como lançamento digitado; conta e cartão conferidos; não restaura o que virou transferência; sai da lista de
+excluídos.
+
+- ✅ **RST-1** ADR: restaurar lançamento excluído. → [ADR-0023](adr/0023-restaurar-lancamento-excluido.md), Aceita.
+  - Estimativa: 1 · **Must** · Dependências: —
+- ✅ **RST-2** Restaurar na API e na SPA. → `POST /transactions/{id}/restore`, "restaurar" em "ver excluídos".
+  - Feito assim: `RestoreTransactionHandler` lê a exclusão mais recente do histórico, recria com
+    `Transaction.Restore` (validação de hoje, versão + 1), confere conta e cartão no `accounts`, publica
+    `TransactionRegistered` e grava o histórico com a origem `Restore`. Erros 409 `transaction.not_deleted` e
+    `transaction.restore_converted`; 404 sem histórico, de outro usuário ou com conta/cartão sumidos. A lista de
+    excluídos esconde os restaurados e mostra uma vez quem foi excluído de novo. Testes de integração; o E2E
+    `transaction-history.cy.ts` termina restaurando o lançamento.
+  - Estimativa: 3 · **Must** · Dependências: RST-1
+
+**Priorização (MoSCoW):** Must = RST-1 e RST-2 (4 pts).
+
 ## Ideias de produto (fora do escopo atual — backlog de descoberta)
 Não estão no briefing; registrar como épicos candidatos se o PO priorizar.
 - (A exportação contábil virou o épico CTB, em 2026-11-22.)

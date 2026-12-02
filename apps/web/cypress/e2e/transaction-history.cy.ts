@@ -2,7 +2,7 @@ import { appToday } from '../support/appDate';
 
 // HST (ADR-0019): historico de edicao dos lancamentos. Um gasto e criado, corrigido (categoria, valor e observacoes) e
 // o historico mostra a edicao com o antes e o depois e a criacao; excluido, ele aparece em "ver excluidos", com o
-// historico ainda legivel.
+// historico ainda legivel; restaurado, ele volta para a lista (RST).
 describe('Historico de edicao dos lancamentos', () => {
   const pad = (n: number) => String(n).padStart(2, '0');
   const today = appToday();
@@ -63,5 +63,13 @@ describe('Historico de edicao dos lancamentos', () => {
       .find('[data-cy=tx-deleted-history]').click();
     cy.get('[data-cy=tx-deleted] [data-cy=tx-history-entry]').should('have.length', 3)
       .first().should('have.attr', 'data-kind', 'Deleted');
+
+    // RST (ADR-0023): restaurado, ele volta para a lista com o ultimo estado e sai dos excluidos.
+    cy.contains('[data-cy=tx-deleted-row]', description).find('[data-cy=tx-deleted-restore]').click();
+    cy.get('[data-cy=tx-restore-result]').should('contain', `"${description}" voltou`);
+    cy.contains('[data-cy=tx-deleted-row]', description).should('not.exist');
+    row().should('contain', `Depois ${stamp}`).find('[data-cy=tx-history]').click();
+    cy.get('[data-cy=tx-history-panel] [data-cy=tx-history-entry]').first()
+      .should('have.attr', 'data-source', 'Restore').and('contain', 'ao restaurar');
   });
 });

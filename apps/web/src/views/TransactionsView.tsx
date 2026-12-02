@@ -850,7 +850,11 @@ export function TransactionsView({
           </Table>
         </TableBox>
       )}
-      <DeletedTransactions labels={historyLabels} refreshKey={listRevision} />
+      <DeletedTransactions
+        labels={historyLabels}
+        refreshKey={listRevision}
+        onRestored={() => void loadTransactions().catch((err) => setError(messageOf(err)))}
+      />
     </section>
   );
 
