@@ -235,9 +235,9 @@ Restaurar um só (`restore.sh transactions`) existe para quem sabe o porquê.
 ou `rclone` diário depois do horário do backup. Guarde também o `.env` (senhas e as chaves do provedor de identidade)
 num lugar seguro: sem as chaves, os dados voltam, mas as sessões e os refresh tokens antigos não.
 
-O CI ensaia a restauração a cada PR (`infra/backup/ci-restore-test.sh`, job `Backup e restauracao`): dados criados
-pelo smoke test, backup, volumes apagados, restauração, as mesmas contagens nos quatro bancos e o smoke test de novo com
-o usuário restaurado.
+O ensaio de restauração (`infra/backup/ci-restore-test.sh`, workflow `Backup`, só sob demanda até o produto ser
+validado: Actions → Backup → Run workflow) cria dados com o smoke test, faz o backup, apaga os volumes, restaura,
+confere as mesmas contagens nos quatro bancos e roda o smoke test de novo com o usuário restaurado.
 
 ## Identity (lrf.auth.api, repositório próprio)
 
@@ -246,8 +246,8 @@ O provedor de identidade é o [leandrorf/lrf.auth.api](https://github.com/leandr
 audiência. Código, testes, migrations e o contrato OIDC ficam lá. Aqui ele entra pela imagem
 `ghcr.io/leandrorf/lrf.auth.api:<versão>` fixada no `docker-compose.yml`.
 
-Subir a versão é um PR que troca a tag, e o smoke test do ensaio de backup prova o login e o fluxo pelo gateway (o
-Cypress, só sob demanda, cobre as telas). O Dependabot
+Subir a versão é um PR que troca a tag. Antes do merge, rode à mão o workflow `Backup` (o smoke test prova o login
+e o fluxo pelo gateway) e, se quiser cobrir as telas, o `E2E` (Cypress). O Dependabot
 (`.github/dependabot.yml`) abre esse PR sozinho quando sai versão nova da imagem. O
 `expense-identity`, que veio antes (ADR-0003), está arquivado.
 

@@ -4466,7 +4466,7 @@ servidor e um testador fez de ponta a ponta login, importação de um extrato re
     `run-once` para um backup na hora); `mysqldump --single-transaction --add-drop-database` de cada banco, gzip, em
     `backups/daily/<data_hora>/` com o marcador `OK`; cópia semanal e retenção 7/4; `backups/last-run` para o
     monitoramento (BETA-7). `infra/backup/restore.sh` para os serviços, troca os bancos e sobe de novo (pede
-    confirmação). O job `Backup e restauracao` (`backup-restore.yml`) ensaia a restauração com os dados do smoke test e
+    confirmação). O workflow `Backup` (`backup-restore.yml`, só sob demanda até o produto ser validado) ensaia a restauração com os dados do smoke test e
     roda o smoke test de novo depois. README com a cópia para fora do servidor e o `.env`.
   - Estimativa: 5 · **Must** · Dependências: —
 - ✅ **BETA-2** Cadastro só por convite (`lrf.auth.api` 1.5.0).
