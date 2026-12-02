@@ -1,3 +1,9 @@
+> **Repositório arquivado em 2026-12-02.** O produto continua em dois repositórios, com o histórico de cada parte:
+> - **[budgetplus.api](https://github.com/leandrorf/budgetplus.api):** backend (serviços .NET, gateway, compose, infra, docs, ADRs);
+> - **[budgetplus.web](https://github.com/leandrorf/budgetplus.web):** a SPA (React + TS, Cypress), publicada como `ghcr.io/leandrorf/budgetplus.web`.
+>
+> Decisão no ADR-0029 do budgetplus.api. Issues e PRs novos vão para lá.
+
 # expense.tracking
 
 Controle de gastos **pessoal e empresarial (PJ)** — cartões de crédito, Pix, dinheiro e
