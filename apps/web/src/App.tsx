@@ -11,6 +11,7 @@ import Typography from '@mui/material/Typography';
 import { Notice } from './ui';
 import { ThemeToggle } from './ui/ThemeToggle';
 import {
+  accountSecurityUrl,
   beginLogin,
   completeLogin,
   getUserInfo,
@@ -219,6 +220,16 @@ export function App() {
             <Box component="span" data-cy="session-active" title={user?.sub ?? ''} sx={{ display: { xs: 'none', sm: 'inline' } }}>
               {user?.scope?.includes('expenses.write') ? '✎ ' : ''}sessão ativa
             </Box>
+            <Button
+              data-cy="account-security"
+              color="inherit"
+              href={accountSecurityUrl()}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Verificação em duas etapas e outros ajustes da conta, no provedor de login"
+            >
+              Segurança
+            </Button>
             <Button data-cy="logout" variant="outlined" color="inherit" onClick={() => void logout()}>
               Sair
             </Button>
